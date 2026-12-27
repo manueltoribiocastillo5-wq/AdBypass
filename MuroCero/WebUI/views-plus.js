@@ -1,0 +1,95 @@
+/* MuroCero — optional Plus sheet and reset confirmation. */
+
+function planListItem(text, plus = false) {
+  return `<li><span class="plan-check ${plus ? "is-plus" : ""}">${icon("check", 13)}</span><span>${text}</span></li>`;
+}
+
+function renderPlusSheet() {
+  const plus = isPlus();
+  const native = ui.native;
+  const rules = activeRuleStats();
+  const locale = localeCode();
+  const fmt = (value) => formatNumber(value, locale);
+  const hasPrice = native.available && native.productAvailable && native.productPrice;
+  const priceDisplay = hasPrice ? escapeHtml(native.productPrice) : t("plus.planPlusPrice");
+  const buyLabel = hasPrice ? formatTemplate(t("plus.buyWithPrice"), { price: escapeHtml(native.productPrice) }) : t("plus.buy");
+  const plusActive = plus
+    ? `<div class="active-banner">
+        <span class="active-banner-ic">${icon("check", 18)}</span>
+        <div><strong>${t("plus.activeTitle")}</strong><p>${t("plus.activeText")}</p></div>
+      </div>`
+    : "";
+
+  const plusCta = plus
+    ? `<div class="plan-active"><span class="plan-check is-plus">${icon("check", 13)}</span><span>${t("plus.activeTitle")}</span></div>`
+    : `<button class="btn btn-primary btn-block" type="button" data-action="purchase-plus" ${ui.purchasing ? "disabled" : ""}>
+        ${icon(ui.purchasing ? "refresh" : "sparkles", 17)}<span>${ui.purchasing ? t("plus.buying") : buyLabel}</span>
+      </button>
+      <p class="plan-note">${t("plus.planPlusNote")}</p>`;
+
+  return `<div class="overlay" data-action="backdrop">
+    <div class="sheet plus-sheet" role="dialog" aria-modal="true" aria-labelledby="plus-title">
+      <div class="plus-hero">
+        <div class="plus-hero-glow"></div>
+        <button class="close-btn close-btn-light" type="button" data-action="close-sheet" aria-label="${t("plus.close")}">${icon("x", 18)}</button>
+        <span class="eyebrow eyebrow-dark">${icon("sparkles", 14)}<span>${t("plus.badge")}</span></span>
+        <h2 id="plus-title">${t("plus.title")}</h2>
+        <p>${t("plus.lead")}</p>
+      </div>
+      <div class="sheet-scroll plus-body">
+        <div class="free-banner">
+          <span class="free-banner-ic">${icon("shieldCheck", 22)}</span>
+          <div><strong>${t("plus.freeBannerTitle")}</strong><p>${t("plus.freeBannerText")}</p></div>
+        </div>
+        ${plusActive}
+        <div class="plans">
+          <article class="plan-card">
+            <span class="plan-tag">${t("plus.planFreeTag")}</span>
+            <h3 class="plan-name">${t("plus.planFree")}</h3>
+            <div class="plan-price">${t("plus.planFreePrice")}</div>
+            <ul class="plan-list">
+              ${planListItem(t("plus.free1"))}
+              ${planListItem(t("plus.free2"))}
+              ${planListItem(t("plus.free3"))}
+              ${planListItem(formatTemplate(t("plus.free4"), { n: fmt(rules.freeTotal) }))}
+              ${planListItem(t("plus.free5"))}
+            </ul>
+            <div class="plan-free-foot">${icon("heart", 15)}<span>${t("promise.freeTitle")}</span></div>
+          </article>
+          <article class="plan-card plan-card-plus">
+            <span class="plan-tag plan-tag-plus">${icon("sparkles", 12)}${t("plus.planPlusTag")}</span>
+            <h3 class="plan-name">${t("plus.planPlus")}</h3>
+            <div class="plan-price">${priceDisplay}</div>
+            <ul class="plan-list">
+              ${planListItem(t("plus.plus1"), true)}
+              ${planListItem(formatTemplate(t("plus.plus2"), { n: fmt(rules.plusTotal) }), true)}
+              ${planListItem(t("plus.plus3"), true)}
+              ${planListItem(t("plus.plus4"), true)}
+              ${planListItem(t("plus.plus5"), true)}
+            </ul>
+            ${plusCta}
+          </article>
+        </div>
+        <div class="plus-actions">
+          <button class="link-btn" type="button" data-action="restore-purchases" ${ui.restoring ? "disabled" : ""}>${icon("refresh", 15)}<span>${ui.restoring ? t("plus.restoring") : t("plus.restore")}</span></button>
+          <button class="btn btn-soft" type="button" data-action="close-sheet">${t("plus.closeCta")}</button>
+        </div>
+        <p class="plus-optional">${icon("lock", 14)}<span>${t("plus.optionalNote")}</span></p>
+      </div>
+    </div>
+  </div>`;
+}
+
+function renderResetSheet() {
+  return `<div class="overlay overlay-center" data-action="backdrop">
+    <div class="sheet confirm-sheet" role="alertdialog" aria-modal="true" aria-labelledby="reset-title" aria-describedby="reset-text">
+      <span class="confirm-ic">${icon("trash", 26)}</span>
+      <h2 id="reset-title">${t("reset.title")}</h2>
+      <p id="reset-text">${t("reset.text")}</p>
+      <div class="confirm-actions">
+        <button class="btn btn-soft" type="button" data-action="close-sheet">${t("reset.cancel")}</button>
+        <button class="btn btn-danger" type="button" data-action="reset-apply">${t("reset.confirm")}</button>
+      </div>
+    </div>
+  </div>`;
+}

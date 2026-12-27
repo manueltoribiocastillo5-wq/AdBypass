@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>MuroCero</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <main class="popup" id="popup" aria-busy="true">
+      <header class="hero">
+        <div class="hero-glow" aria-hidden="true"></div>
+        <div class="brand">
+          <span class="logo" aria-hidden="true">
+            <svg viewBox="0 0 32 32" width="26" height="26" fill="none">
+              <path d="M16 3.2 5.6 6.9v7.7c0 6.1 4 10.5 10.4 13.2 6.4-2.7 10.4-7.1 10.4-13.2V6.9L16 3.2Z" fill="url(#g)" fill-opacity=".22" stroke="url(#g)" stroke-width="1.8"/>
+              <path d="M10.5 12.8h11M10.5 17h4.2M17.4 17h4.1M13.2 21h5.6" stroke="#fff" stroke-width="1.8" stroke-linecap="round" opacity=".92"/>
+              <defs><linearGradient id="g" x1="5" y1="3" x2="28" y2="28"><stop stop-color="#5AC8FA"/><stop offset="1" stop-color="#0A84FF"/></linearGradient></defs>
+            </svg>
+          </span>
+          <span class="brand-name">MuroCero</span>
+          <span class="plan-pill" id="planPill">Gratis</span>
+        </div>
+        <div class="status-row">
+          <span class="status-dot" aria-hidden="true"></span>
+          <h1 id="statusTitle">Protección activa</h1>
+        </div>
+        <p class="hero-copy" id="heroCopy"></p>
+        <div class="stats" id="stats"></div>
+      </header>
+
+      <section class="toggles" id="toggles" aria-label="Ajustes rápidos"></section>
+      <p class="note" id="note" role="status" aria-live="polite"></p>
+      <footer class="foot">
+        <p id="footPromise"></p>
+        <p class="foot-small" id="footHint"></p>
+      </footer>
+    </main>
+    <script src="popup.js"></script>
+  </body>
+</html>

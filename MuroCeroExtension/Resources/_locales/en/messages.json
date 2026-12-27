@@ -1,0 +1,11 @@
+{
+  "extensionName": {
+    "message": "MuroCero: Ad & Wall Blocker"
+  },
+  "extensionDescription": {
+    "message": "Blocks ads and trackers with native Safari rules and removes “turn off your ad blocker” walls."
+  },
+  "actionTitle": {
+    "message": "MuroCero"
+  }
+}

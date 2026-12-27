@@ -1,0 +1,19 @@
+# macOS
+.DS_Store
+
+# Xcode user state and build output
+build/
+DerivedData/
+*.xcuserstate
+xcuserdata/
+MuroCero.xcodeproj/project.xcworkspace/xcuserdata/
+MuroCero.xcodeproj/xcuserdata/
+*.xcresult
+
+# Node tooling
+node_modules/
+npm-debug.log*
+*.log
+
+# Local preview files
+MuroCero/WebUI/__*

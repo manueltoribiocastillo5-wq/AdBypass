@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="es" data-theme="auto">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#f5f5f7" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
+    <meta name="description" content="MuroCero: bloqueador de anuncios y rastreadores para Safari con bypass anti-detección. Gratis para siempre." />
+    <title>MuroCero — Navega sin muros</title>
+    <link rel="stylesheet" href="base.css" />
+    <link rel="stylesheet" href="sheets.css" />
+    <link rel="stylesheet" href="panels.css" />
+  </head>
+  <body>
+    <div id="app"></div>
+    <div id="toast-root" aria-live="polite"></div>
+    <noscript>
+      <div style="padding: 32px; font-family: -apple-system, BlinkMacSystemFont, sans-serif">
+        <h1>MuroCero</h1>
+        <p>Activa JavaScript para usar la app. La extensión de Safari sigue funcionando sin esta pantalla.</p>
+      </div>
+    </noscript>
+
+    <!-- Data and translations (plain scripts so the app works from file:// in WKWebView) -->
+    <script src="catalog.js"></script>
+    <script src="locales/es.js"></script>
+    <script src="locales/en.js"></script>
+    <script src="locales/pt.js"></script>
+    <script src="locales/fr.js"></script>
+    <script src="locales/de.js"></script>
+
+    <!-- Views register global render functions; app.js starts the app last. -->
+    <script src="icons.js"></script>
+    <script src="views-home.js"></script>
+    <script src="views-language.js"></script>
+    <script src="views-tutorial.js"></script>
+    <script src="views-settings.js"></script>
+    <script src="views-plus.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>
