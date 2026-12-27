@@ -14,12 +14,6 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  probe:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Probe runner
-        run: echo "Linux runner OK"
-
   build:
     runs-on: macos-15
     env:
