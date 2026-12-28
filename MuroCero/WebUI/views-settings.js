@@ -91,9 +91,21 @@ function renderSettingsSheet() {
     toggleRow("layers", "slate", "countCleaned", t("set.countCleaned"), t("set.countCleanedSub")),
   ];
 
+  const viewMode = ui.viewMode || "auto";
+  const viewModeRow = `<div class="row">
+    <span class="tile tile-blue">${icon("devices", 18)}</span>
+    <div class="row-copy"><span class="row-title">${t("set.viewMode")}</span><span class="row-sub">${t("set.viewModeSub")}</span></div>
+    <div class="segmented" role="group" aria-label="${t("set.viewMode")}">
+      ${[["auto", t("set.viewAuto")], ["mobile", t("set.viewMobile")], ["desktop", t("set.viewDesktop")]].map(([value, label]) =>
+        `<button type="button" class="${viewMode === value ? "is-active" : ""}" data-action="set-view-mode" data-mode="${value}" aria-pressed="${viewMode === value}">${label}</button>`
+      ).join("")}
+    </div>
+  </div>`;
+
   const appearanceRows = [
     themeRow,
     languageRow,
+    viewModeRow,
     toggleRow("globe", "blue", "askLanguageOnOpen", t("set.askLanguage"), t("set.askLanguageSub")),
     toggleRow("bolt", "orange", "reduceMotion", t("set.reduceMotion"), t("set.reduceMotionSub")),
   ];
@@ -101,13 +113,15 @@ function renderSettingsSheet() {
   const versionRow = `<div class="row">
     <span class="tile tile-slate">${icon("info", 18)}</span>
     <div class="row-copy"><span class="row-title">${t("set.version")}</span><span class="row-sub">${formatTemplate(t("set.versionSub"), { date: escapeHtml(catalog.builtAt || "—") })}</span></div>
-    <span class="row-value">v${escapeHtml(catalog.version || "1.0.0")}</span>
+    <span class="row-value">v${escapeHtml(catalog.version || "1.0.2")}</span>
   </div>`;
 
   const liveStats = (ui.native && ui.native.stats) || {};
   const liveRules = Number(liveStats.activeTotal) > 0 ? Number(liveStats.activeTotal) : rules.active;
 
+  const reloadLabel = ui.reloadingFilters ? t("set.reloadingFilters") : t("set.reloadFilters");
   const dataRows = [
+    actionRow("refresh", "mint", reloadLabel, t("set.reloadFiltersSub"), "reload-filters", ui.reloadingFilters ? "is-busy" : ""),
     actionRow("trash", "red", t("set.reset"), t("set.resetSub"), "reset-confirm"),
     `<div class="row">
       <span class="tile tile-slate">${icon("layers", 18)}</span>
