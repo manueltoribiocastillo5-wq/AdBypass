@@ -290,7 +290,9 @@ test("native bridge and extension share the same ids and keys", () => {
     assert.ok(handler.includes(`"${message}"`), `handler missing ${message}`);
   }
   const app = readFileSync(web("app.js"), "utf8");
-  for (const action of ["getState", "saveSettings", "openSafariSettings", "purchasePlus", "restorePurchases"]) {
+  // v2.0.0 closed Plus purchases: the UI no longer calls purchasePlus or
+  // restorePurchases, only the three actions that remain in use.
+  for (const action of ["getState", "saveSettings", "openSafariSettings"]) {
     assert.ok(app.includes(`"${action}"`), `app.js missing native action ${action}`);
   }
 });

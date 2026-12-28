@@ -17,10 +17,12 @@ const DEFAULT_SETTINGS = {
   removeModals: true,
   restoreScroll: true,
   countCleaned: true,
-  askLanguageOnOpen: true,
+  askLanguageOnOpen: false,
   reduceMotion: false,
   tutorialDone: false,
   plusUnlocked: false,
+  viewMode: "auto",
+  migratedV2: false,
 };
 
 function loadLocalSettings() {
@@ -33,6 +35,7 @@ function loadLocalSettings() {
   const merged = { ...DEFAULT_SETTINGS, ...stored };
   if (!AVAILABLE_LANGS.includes(merged.language)) merged.language = null;
   if (!["auto", "light", "dark"].includes(merged.theme)) merged.theme = "auto";
+  if (!["auto", "mobile", "desktop"].includes(merged.viewMode)) merged.viewMode = "auto";
   return merged;
 }
 
@@ -54,16 +57,20 @@ function guessPlatform() {
 
 let settings = loadLocalSettings();
 let settingsDirtyAt = 0;
+// One-time v2 migration: settings carried over from v1 keep the language menu
+// appearing on every launch. Ask once on first run only, unless the user later
+// turns "Preguntar idioma al abrir" back on.
+const needsV2Migration = settings.migratedV2 !== true;
+if (needsV2Migration) settings = { ...settings, askLanguageOnOpen: false, migratedV2: true };
 
 const ui = {
-  sheet: settings.askLanguageOnOpen !== false || !settings.language ? "language" : null,
+  sheet: !settings.language || settings.askLanguageOnOpen === true ? "language" : null,
   langDraft: settings.language || detectBrowserLanguage(),
   tutorialStep: 0,
   tutorialPlatform: guessPlatform(),
   platformTouched: false,
   openingSettings: false,
-  purchasing: false,
-  restoring: false,
+  reloadingFilters: false,
   toastTimer: null,
   lastTutorialStep: -1,
   native: {
@@ -232,9 +239,16 @@ function mergeNativeSettings(raw) {
     try { stored = JSON.parse(raw); } catch (_error) { return; }
   }
   if (!stored || typeof stored !== "object") return;
+  const migratedHere = settings.migratedV2 === true;
   const merged = { ...settings, ...stored };
   if (!AVAILABLE_LANGS.includes(stored.language)) merged.language = settings.language || null;
   if (!["auto", "light", "dark"].includes(merged.theme)) merged.theme = "auto";
+  if (!["auto", "mobile", "desktop"].includes(merged.viewMode)) merged.viewMode = "auto";
+  if (migratedHere && stored.migratedV2 !== true) {
+    // Native settings from v1 predate the migration; keep the local decision.
+    merged.askLanguageOnOpen = settings.askLanguageOnOpen;
+    merged.migratedV2 = true;
+  }
   settings = merged;
   ui.langDraft = settings.language || ui.langDraft;
 }
@@ -267,6 +281,9 @@ async function loadNativeState({ initial = false } = {}) {
   if (initial && !settings.language) {
     ui.langDraft = ui.langDraft || detectBrowserLanguage();
   }
+  // Push the v2 migration (language menu no longer asks on every launch) to
+  // the native store so the extension sees the same decision.
+  if (initial && needsV2Migration) saveSettings();
   applyChrome();
   render();
 }
@@ -296,13 +313,30 @@ function renderSheet() {
   }
 }
 
+let renderQueued = false;
+let pendingScrollY = 0;
+
 function render() {
+  // Batch repaints: several actions call render() more than once in the same
+  // tick, and the full rebuild is the app's most expensive operation.
+  if (renderQueued) return;
+  renderQueued = true;
+  pendingScrollY = window.scrollY;
+  const flush = () => {
+    renderQueued = false;
+    renderNow();
+  };
+  if (typeof requestAnimationFrame === "function") requestAnimationFrame(flush);
+  else queueMicrotask(flush);
+}
+
+function renderNow() {
   const app = document.getElementById("app");
   if (!app) return;
   applyChrome();
   document.documentElement.lang = activeLanguage();
   const previous = {
-    windowY: window.scrollY,
+    windowY: pendingScrollY,
     settingsScroll: document.querySelector(".settings-scroll")?.scrollTop || 0,
     plusScroll: document.querySelector(".plus-body")?.scrollTop || 0,
     languageScroll: document.querySelector(".language-inner")?.scrollTop || 0,
@@ -359,58 +393,6 @@ async function openSafariSettings() {
   }
 }
 
-async function purchasePlus() {
-  if (ui.purchasing) return;
-  if (!Native.available) {
-    showToast(t("toast.previewPurchase"));
-    return;
-  }
-  ui.purchasing = true;
-  render();
-  const response = await Native.call("purchasePlus");
-  ui.purchasing = false;
-  if (response.ok) {
-    applyNativeState(response);
-    render();
-    showToast(t("toast.purchased"));
-  } else if (response.cancelled) {
-    render();
-    showToast(t("toast.cancelled"));
-  } else if (response.error === "product-unavailable") {
-    render();
-    showToast(t("toast.productUnavailable"));
-  } else if (response.error === "purchase-pending") {
-    render();
-    showToast(t("toast.pending"));
-  } else {
-    render();
-    showToast(t("toast.buyError"));
-  }
-}
-
-async function restorePurchases() {
-  if (ui.restoring) return;
-  if (!Native.available) {
-    showToast(t("toast.previewPurchase"));
-    return;
-  }
-  ui.restoring = true;
-  render();
-  const response = await Native.call("restorePurchases");
-  ui.restoring = false;
-  if (response.ok) {
-    applyNativeState(response);
-    render();
-    showToast(t("toast.restored"));
-  } else if (response.error === "no-purchases") {
-    render();
-    showToast(t("toast.noPurchases"));
-  } else {
-    render();
-    showToast(t("toast.restoreError"));
-  }
-}
-
 function resetSettings() {
   const language = settings.language || ui.langDraft || detectBrowserLanguage();
   settings = {
@@ -418,12 +400,57 @@ function resetSettings() {
     language,
     tutorialDone: settings.tutorialDone === true,
     plusUnlocked: settings.plusUnlocked === true,
+    migratedV2: true,
   };
   ui.langDraft = language;
   ui.sheet = "settings";
   saveSettings();
   render();
   showToast(t("toast.resetDone"));
+}
+
+// ---------------------------------------------------------------------------
+// Quick filter actions (home screen and settings)
+// ---------------------------------------------------------------------------
+
+const FILTER_KEYS = ["blockAds", "blockTrackers", "blockSocial", "blockAnnoyances", "bypassEnabled"];
+
+function filtersAllOn() {
+  return FILTER_KEYS.every((key) => settings[key] !== false);
+}
+
+function toggleAllFilters() {
+  const turnOn = !filtersAllOn();
+  for (const key of FILTER_KEYS) settings[key] = turnOn;
+  saveSettings();
+  applyChrome();
+  render();
+  showToast(t(turnOn ? "toast.filtersOn" : "toast.filtersOff"));
+}
+
+async function reloadFilters() {
+  if (ui.reloadingFilters) return;
+  ui.reloadingFilters = true;
+  render();
+  // Back to the recommended protection values. Language, Plus, tutorial,
+  // counters, appearance and view mode are left exactly as they are.
+  const recommended = {
+    blockAds: true,
+    blockTrackers: true,
+    blockSocial: true,
+    blockAnnoyances: true,
+    bypassEnabled: true,
+    removeModals: true,
+    restoreScroll: true,
+    countCleaned: true,
+  };
+  Object.assign(settings, recommended);
+  if (isPlus()) settings.bypassAdvanced = true;
+  saveSettings();
+  if (Native.available) await Native.call("refreshState");
+  ui.reloadingFilters = false;
+  render();
+  showToast(t("toast.filtersReloaded"));
 }
 
 function handleToggle(key) {
@@ -448,7 +475,8 @@ function handleAction(action, element) {
     case "go-home":
       ui.sheet = null;
       render();
-      window.scrollTo({ top: 0, behavior: settings.reduceMotion ? "auto" : "smooth" });
+      // After the queued render restores the scroll position, glide to top.
+      requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: settings.reduceMotion ? "auto" : "smooth" }));
       break;
     case "open-tutorial":
       ui.tutorialStep = 0;
@@ -513,11 +541,18 @@ function handleAction(action, element) {
         render();
       }
       break;
-    case "purchase-plus":
-      void purchasePlus();
+    case "toggle-all-filters":
+      toggleAllFilters();
       break;
-    case "restore-purchases":
-      void restorePurchases();
+    case "reload-filters":
+      void reloadFilters();
+      break;
+    case "set-view-mode":
+      if (["auto", "mobile", "desktop"].includes(element.dataset.mode)) {
+        settings.viewMode = element.dataset.mode;
+        saveSettings();
+        render();
+      }
       break;
     case "redeem-code":
       redeemPlusCode(document.getElementById("plus-code")?.value || "");

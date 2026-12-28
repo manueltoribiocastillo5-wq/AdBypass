@@ -47,6 +47,7 @@
     restoreScroll: true,
     countCleaned: true,
     plusActive: false,
+    viewMode: "auto",
     observedClassChanges: false,
     removeCount: 0,
     removeWindowStartedAt: 0,
@@ -86,6 +87,12 @@
     "isAdBlockActive",
     "AdBlockingDetected",
     "adblockingDetected",
+    "isAdBlockDetected",
+    "adBlockIsDetected",
+    "adblockDetectedFlag",
+    "AdBlockDetectedFlag",
+    "detectAdBlock",
+    "adblockDetectedResult",
   ];
 
   const DECOY_TRUE = [
@@ -101,10 +108,21 @@
     "adsLoaded",
   ];
 
-  function makeFakeDetector() {
-    const detector = function muroceroDetector() {
-      return false;
-    };
+  function makeFakeDetector(globalName) {
+    // Pages fingerprint detectors by `Function.prototype.name`; each decoy gets
+    // the name the real library would use, so `name` checks cannot tell.
+    let detector;
+    try {
+      detector = new Function(
+        `return function ${/^[A-Za-z_$][\w$]*$/.test(globalName) ? globalName : "BlockAdBlock"}() { return false; };`,
+      )();
+    } catch (_error) {
+      // A very strict CSP blocks the Function constructor; a plain function
+      // still works, only its name could differ.
+      detector = function muroceroDetector() {
+        return false;
+      };
+    }
     const noop = function noop() {};
     try {
       Object.defineProperties(detector, {
@@ -157,8 +175,8 @@
 
   for (const name of DECOY_FALSE) installDecoy(name, false, true);
   for (const name of DECOY_TRUE) installDecoy(name, true, true);
-  for (const name of ["blockAdBlock", "fuckAdBlock", "FuckAdBlock", "BlockAdBlock"]) {
-    installDecoy(name, makeFakeDetector(), true);
+  for (const name of ["blockAdBlock", "fuckAdBlock", "FuckAdBlock", "BlockAdBlock", "adBlockDetector", "AdBlockDetector"]) {
+    installDecoy(name, makeFakeDetector(name), true);
   }
 
   // ---------------------------------------------------------------------------
@@ -315,6 +333,9 @@
     "\\b(blocco annunci|adblock|ad blocker)\\b[^.!?\\n]{0,50}\\b(rilevato|attivo|installato)\\b",
     // Catalan
     "\\b(desactiva|desactivar|treu|elimina)\\b[^.!?\\n]{0,60}\\b(bloquejador|adblock|extensi[oó])\\b",
+    // Generic whitelist and support requests in any language
+    "\\b(whitelist|allow-?list)\\b[^.!?\\n]{0,50}\\b(this (site|website|domain)|este sitio|nuestro sitio)\\b",
+    "\\b(anuncios?|publicidad|ads?)\\b[^.!?\\n]{0,40}\\b(est[aá]n? bloquead[oa]s?|han sido bloqueados)\\b",
   ];
   const WALL_TEXT_RE = new RegExp(WALL_TEXT_SOURCES.join("|"), "i");
 
@@ -338,6 +359,12 @@
     '[class*="adblock-modal" i]',
     '[class*="adblock-overlay" i]',
     '[class*="adblock-popup" i]',
+    '[id*="adblock-detect" i]',
+    '[class*="adblock-detect" i]',
+    '[id*="detect-adblock" i]',
+    '[class*="detect-adblock" i]',
+    '[id*="detectadblock" i]',
+    '[class*="detectadblock" i]',
     "[data-adblock]",
     "[data-adblock-detected]",
   ].join(",");
@@ -722,6 +749,7 @@
   function onReady() {
     startObserver();
     scanRoot(document.documentElement);
+    applyViewMode(state.viewMode);
     // Walls sometimes appear after images or async scripts finish.
     scheduleFullScan(900);
     scheduleFullScan(2_600);
@@ -741,7 +769,38 @@
   if (document.documentElement) startObserver();
 
   // ---------------------------------------------------------------------------
-  // 5. Configuration from the bridge
+  // 5. View mode (fixes the accidental "computer mode" on iPhone)
+  // ---------------------------------------------------------------------------
+
+  let appliedViewMode = "";
+
+  function applyViewMode(mode) {
+    if (mode !== "mobile" && mode !== "desktop") return;
+    if (appliedViewMode === mode) return;
+    const head = document.head;
+    if (!head) return; // No head yet: retried from onReady or the next config.
+    let meta = null;
+    try {
+      for (const candidate of document.getElementsByTagName("meta")) {
+        if ((candidate.getAttribute?.("name") || "").toLowerCase() === "viewport") {
+          meta = candidate;
+          break;
+        }
+      }
+      if (!meta) {
+        meta = document.createElement("meta");
+        meta.setAttribute("name", "viewport");
+        head.appendChild(meta);
+      }
+      meta.setAttribute("content", mode === "mobile" ? "width=device-width, initial-scale=1" : "width=1024");
+      appliedViewMode = mode;
+    } catch (_error) {
+      // Viewport is cosmetic; never break the page over it.
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // 6. Configuration from the bridge
   // ---------------------------------------------------------------------------
 
   window.addEventListener("message", (event) => {
@@ -755,6 +814,8 @@
     state.removeModals = incoming.removeModals !== false;
     state.restoreScroll = incoming.restoreScroll !== false;
     state.countCleaned = incoming.countCleaned !== false;
+    state.viewMode = incoming.viewMode === "mobile" || incoming.viewMode === "desktop" ? incoming.viewMode : "auto";
+    applyViewMode(state.viewMode);
 
     const isAdvanced = state.bypassAdvanced && state.plusActive;
 

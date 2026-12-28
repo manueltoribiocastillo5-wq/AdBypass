@@ -2,7 +2,7 @@
 
 function catalogData() {
   return globalThis.MUROCERO_CATALOG || {
-    version: "1.0.0",
+    version: "2.0.0",
     builtAt: "",
     categories: {},
     totals: { free: 0, plus: 0, network: 0, cosmetic: 0 },
@@ -56,6 +56,7 @@ function renderHome() {
   const fmt = (value) => formatNumber(value, locale);
   const compact = (value) => formatCompact(value, locale);
   const plusDelta = rules.plusTotal;
+  const allOn = filtersAllOn();
 
   return `
   <main class="page home" id="main">
@@ -97,6 +98,20 @@ function renderHome() {
         <div class="stat-label">${t("stats.plan")}</div>
         <div class="stat-hint">${plus ? t("stats.planHintPlus") : t("stats.planHintFree")}</div>
       </button>
+    </section>
+
+    <section class="quick-card" aria-labelledby="quick-title">
+      <span class="eyebrow eyebrow-light" id="quick-title">${t("qa.eyebrow")}</span>
+      <div class="quick-actions">
+        <button class="quick-btn" type="button" data-action="toggle-all-filters">
+          <span class="tile tile-${allOn ? "amber" : "mint"}">${icon(allOn ? "eyeOff" : "shieldCheck", 20)}</span>
+          <span class="quick-copy"><strong>${t(allOn ? "qa.disable" : "qa.enable")}</strong><span>${t(allOn ? "qa.disableSub" : "qa.enableSub")}</span></span>
+        </button>
+        <button class="quick-btn" type="button" data-action="reload-filters">
+          <span class="tile tile-blue">${icon("refresh", 20)}</span>
+          <span class="quick-copy"><strong>${t("qa.restart")}</strong><span>${t("qa.restartSub")}</span></span>
+        </button>
+      </div>
     </section>
 
     <section class="section" aria-labelledby="features-title">
@@ -153,7 +168,35 @@ function renderHome() {
 
     <footer class="home-footer">
       <p>${t("footer.line")}</p>
-      <p class="footer-small">${t("footer.small")} · v${escapeHtml(catalog.version || "1.0.0")}</p>
+      <p class="footer-small">${t("footer.small")} · v${escapeHtml(catalog.version || "2.0.0")}</p>
     </footer>
   </main>`;
+}
+
+/* Decorative art for the hero card: a shield guarding a small browser window. */
+function heroArt() {
+  return `<svg class="hero-art" viewBox="0 0 320 240" fill="none" aria-hidden="true">
+    <defs>
+      <linearGradient id="hero-g" x1="50" y1="26" x2="280" y2="216" gradientUnits="userSpaceOnUse">
+        <stop stop-color="#5AC8FA"/><stop offset="0.55" stop-color="#0A84FF"/><stop offset="1" stop-color="#30D158"/>
+      </linearGradient>
+    </defs>
+    <rect x="46" y="28" width="228" height="146" rx="18" fill="url(#hero-g)" fill-opacity="0.08"/>
+    <rect x="46" y="28" width="228" height="146" rx="18" stroke="url(#hero-g)" stroke-opacity="0.4" stroke-width="1.6"/>
+    <circle cx="68" cy="48" r="3.5" style="fill:var(--text); opacity:0.30"/>
+    <circle cx="80" cy="48" r="3.5" style="fill:var(--text); opacity:0.22"/>
+    <circle cx="92" cy="48" r="3.5" style="fill:var(--text); opacity:0.14"/>
+    <rect x="66" y="66" width="92" height="10" rx="5" style="fill:var(--text); opacity:0.16"/>
+    <rect x="66" y="88" width="140" height="8" rx="4" style="fill:var(--text); opacity:0.10"/>
+    <rect x="66" y="106" width="112" height="8" rx="4" style="fill:var(--text); opacity:0.10"/>
+    <rect x="66" y="132" width="64" height="26" rx="8" fill="url(#hero-g)" fill-opacity="0.14"/>
+    <path d="M76 140h44M76 148h28" stroke="url(#hero-g)" stroke-width="3" stroke-linecap="round" opacity="0.65"/>
+    <rect x="206" y="132" width="48" height="26" rx="8" fill="url(#hero-g)" fill-opacity="0.14"/>
+    <path d="M216 140h28M216 148h18" stroke="url(#hero-g)" stroke-width="3" stroke-linecap="round" opacity="0.65"/>
+    <path d="M226 128l8 34" stroke="#FF3B30" stroke-width="2.6" stroke-linecap="round" opacity="0.55"/>
+    <g transform="translate(232 84)">
+      <path d="M0 -34 26 -24v22c0 18-11 30-26 38-15-8-26-20-26-38v-22L0 -34Z" fill="url(#hero-g)" fill-opacity="0.18" stroke="url(#hero-g)" stroke-width="2.4"/>
+      <path d="M-10 0l7 7 15-16" stroke="url(#hero-g)" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+    </g>
+  </svg>`;
 }

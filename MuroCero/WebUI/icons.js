@@ -30,6 +30,9 @@ const ICON_PATHS = {
   heart: '<path d="M19.5 12.6 12 20l-7.5-7.4A4.8 4.8 0 0 1 12 5.2a4.8 4.8 0 0 1 7.5 7.4Z"/>',
   gift: '<rect x="3" y="8" width="18" height="13" rx="1"/><path d="M12 8v13M3 12h18M12 8c-2-3-5-3.5-5-1.5S9.5 8 12 8c2-3 5-3.5 5-1.5S14.5 8 12 8Z"/>',
   lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+  arrowRight: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+  arrowLeft: '<path d="M19 12H5M11 6l-6 6 6 6"/>',
+  play: '<path d="M8 5.5v13l11-6.5-11-6.5Z"/>',
 };
 
 function icon(name, size = 20, className = "") {

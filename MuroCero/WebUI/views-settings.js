@@ -65,7 +65,6 @@ function renderSettingsSheet() {
           <span class="tile tile-gold">${icon("crown", 18)}</span>
           <div class="row-copy"><span class="row-title">${t("set.plusActive")} <span class="active-dot"></span></span><span class="row-sub">${t("set.plusActiveSub")}</span></div>
         </div>`,
-        actionRow("refresh", "blue", t("set.restore"), t("set.restoreSub"), "restore-purchases", "", `<span class="row-link">${t("plus.restore")}</span>`),
       ]
     : [
         `<button class="row row-action plus-row" type="button" data-action="open-plus">
@@ -113,7 +112,7 @@ function renderSettingsSheet() {
   const versionRow = `<div class="row">
     <span class="tile tile-slate">${icon("info", 18)}</span>
     <div class="row-copy"><span class="row-title">${t("set.version")}</span><span class="row-sub">${formatTemplate(t("set.versionSub"), { date: escapeHtml(catalog.builtAt || "—") })}</span></div>
-    <span class="row-value">v${escapeHtml(catalog.version || "1.0.2")}</span>
+    <span class="row-value">v${escapeHtml(catalog.version || "2.0.0")}</span>
   </div>`;
 
   const liveStats = (ui.native && ui.native.stats) || {};

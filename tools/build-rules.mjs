@@ -762,7 +762,7 @@ export function build({ root = process.cwd(), quiet = false } = {}) {
   }
 
   const index = {
-    version: "1.0.0",
+    version: "2.0.0",
     maxRulesPerFile: MAX_RULES_PER_FILE,
     categories: {},
     totals: { network: 0, cosmetic: 0, free: 0, plus: 0 },

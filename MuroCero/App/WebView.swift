@@ -33,6 +33,11 @@ enum WebViewFactory {
         webView.backgroundColor = .clear
         webView.scrollView.backgroundColor = .clear
         webView.scrollView.keyboardDismissMode = .interactive
+        // The app's UI must never shrink into a "desktop layout" from an
+        // accidental pinch: the bundled page is fixed at device width.
+        webView.scrollView.minimumZoomScale = 1
+        webView.scrollView.maximumZoomScale = 1
+        webView.scrollView.bouncesZoom = false
         #endif
 
         bridge.connect(webView: webView)

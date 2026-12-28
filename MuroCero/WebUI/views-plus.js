@@ -6,13 +6,10 @@ function planListItem(text, plus = false) {
 
 function renderPlusSheet() {
   const plus = isPlus();
-  const native = ui.native;
   const rules = activeRuleStats();
   const locale = localeCode();
   const fmt = (value) => formatNumber(value, locale);
-  const hasPrice = native.available && native.productAvailable && native.productPrice;
-  const priceDisplay = hasPrice ? escapeHtml(native.productPrice) : t("plus.planPlusPrice");
-  const buyLabel = hasPrice ? formatTemplate(t("plus.buyWithPrice"), { price: escapeHtml(native.productPrice) }) : t("plus.buy");
+  const priceDisplay = t("plus.soon");
   const plusActive = plus
     ? `<div class="active-banner">
         <span class="active-banner-ic">${icon("check", 18)}</span>
@@ -38,10 +35,7 @@ function renderPlusSheet() {
 
   const plusCta = plus
     ? `<div class="plan-active"><span class="plan-check is-plus">${icon("check", 13)}</span><span>${t("plus.activeTitle")}</span></div>`
-    : `<button class="btn btn-primary btn-block" type="button" data-action="purchase-plus" ${ui.purchasing ? "disabled" : ""}>
-        ${icon(ui.purchasing ? "refresh" : "sparkles", 17)}<span>${ui.purchasing ? t("plus.buying") : buyLabel}</span>
-      </button>
-      <p class="plan-note">${t("plus.planPlusNote")}</p>`;
+    : `<div class="plan-closed"><span class="plan-closed-ic">${icon("info", 15)}</span><p>${t("plus.closedNote")}</p></div>`;
 
   return `<div class="overlay" data-action="backdrop">
     <div class="sheet plus-sheet" role="dialog" aria-modal="true" aria-labelledby="plus-title">
@@ -88,7 +82,6 @@ function renderPlusSheet() {
         </div>
         ${codeBox}
         <div class="plus-actions">
-          <button class="link-btn" type="button" data-action="restore-purchases" ${ui.restoring ? "disabled" : ""}>${icon("refresh", 15)}<span>${ui.restoring ? t("plus.restoring") : t("plus.restore")}</span></button>
           <button class="btn btn-soft" type="button" data-action="close-sheet">${t("plus.closeCta")}</button>
         </div>
         <p class="plus-optional">${icon("lock", 14)}<span>${t("plus.optionalNote")}</span></p>

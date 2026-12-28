@@ -1,0 +1,11 @@
+{
+  "extensionName": {
+    "message": "MuroCero: bloqueador de anúncios e muros"
+  },
+  "extensionDescription": {
+    "message": "Bloqueia anúncios e rastreadores com regras nativas do Safari e remove os muros de «desative o seu bloqueador»."
+  },
+  "actionTitle": {
+    "message": "MuroCero"
+  }
+}
