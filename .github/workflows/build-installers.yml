@@ -12,12 +12,16 @@ permissions:
   contents: write
 
 concurrency:
-  group: installers-${{ github.ref }}
+  group: installers-${{ github.ref }}-${{ github.run_id }}
   cancel-in-progress: false
 
 jobs:
   build:
-    runs-on: macos-15-intel
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-15-intel, macos-15]
+    runs-on: ${{ matrix.runner }}
     steps:
       - name: Checkout
         uses: actions/checkout@v5
@@ -117,7 +121,7 @@ jobs:
       - name: Upload to workflow run
         uses: actions/upload-artifact@v4
         with:
-          name: MuroCero-${{ env.VERSION }}-installers
+          name: MuroCero-${{ env.VERSION }}-installers-${{ matrix.runner }}
           path: |
             out/MuroCero-${{ env.VERSION }}-macos.dmg
             out/MuroCero-${{ env.VERSION }}-ios.ipa
