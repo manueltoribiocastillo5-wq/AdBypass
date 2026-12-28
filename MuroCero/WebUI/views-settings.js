@@ -114,19 +114,12 @@ function renderSettingsSheet() {
     <span class="row-value">v${escapeHtml(catalog.version || "2.0.0")}</span>
   </div>`;
 
-  const liveStats = (ui.native && ui.native.stats) || {};
-  const liveRules = Number(liveStats.activeTotal) > 0 ? Number(liveStats.activeTotal) : rules.active;
-
   const reloadLabel = ui.reloadingFilters ? t("set.reloadingFilters") : t("set.reloadFilters");
   const dataRows = [
     actionRow("refresh", "mint", reloadLabel, t("set.reloadFiltersSub"), "reload-filters", ui.reloadingFilters ? "is-busy" : ""),
     actionRow("trash", "red", t("set.reset"), t("set.resetSub"), "reset-confirm"),
     versionRow,
   ];
-  // Keep the live stats helper available for in-place updates without
-  // rendering an internal/debug row in the settings sheet.
-  void liveRules;
-
   return `<div class="overlay" data-action="backdrop">
     <div class="sheet settings-sheet" role="dialog" aria-modal="true" aria-labelledby="set-title">
       <header class="sheet-header">

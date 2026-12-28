@@ -1,6 +1,7 @@
 /* MuroCero — app controller: state, native bridge, rendering and events. */
 
 const STORAGE_KEY = "murocero.settings.v1";
+const STATS_KEY = "murocero.stats.v1";
 const AVAILABLE_LANGS = ["es", "en", "pt", "fr", "de"];
 // FNV-1a hashes of the creator codes that unlock Plus for free. Dash, space and
 // case differences do not matter. Codes are not written in plain text here.
@@ -39,6 +40,22 @@ function loadLocalSettings() {
   return merged;
 }
 
+function loadCachedStats() {
+  try {
+    const stored = JSON.parse(localStorage.getItem(STATS_KEY) || "{}");
+    return stored && typeof stored === "object" ? stored : {};
+  } catch (_error) {
+    return {};
+  }
+}
+
+function saveCachedStats(stats) {
+  if (!stats || typeof stats !== "object") return;
+  try {
+    localStorage.setItem(STATS_KEY, JSON.stringify(stats));
+  } catch (_error) {}
+}
+
 function detectBrowserLanguage() {
   const candidates = Array.isArray(navigator.languages) && navigator.languages.length
     ? navigator.languages
@@ -72,7 +89,11 @@ const ui = {
   openingSettings: false,
   reloadingFilters: false,
   restoring: false,
+  restoreFeedback: null,
   codeFeedback: null,
+  cachedStats: loadCachedStats(),
+  pollTimer: null,
+  lastLiveKey: "",
   toastTimer: null,
   lastTutorialStep: -1,
   native: {
@@ -187,8 +208,9 @@ function isValidPlusCode(value) {
 
 function redeemPlusCode(rawValue) {
   if (isPlus()) {
-    ui.sheet = "plus";
+    ui.codeFeedback = { tone: "ok", text: t("toast.codeUnlocked") };
     render();
+    showToast(t("toast.codeUnlocked"));
     return;
   }
   const raw = String(rawValue || "").trim();
@@ -242,7 +264,16 @@ function applyNativeState(response) {
   if (Object.prototype.hasOwnProperty.call(response, "extensionEnabled")) {
     native.extensionEnabled = response.extensionEnabled === null ? null : response.extensionEnabled === true;
   }
-  if (response.stats && typeof response.stats === "object") native.stats = response.stats;
+  if (response.stats && typeof response.stats === "object") {
+    const merged = { ...(ui.cachedStats || {}) };
+    for (const [key, value] of Object.entries(response.stats)) {
+      if (typeof value === "number") merged[key] = Math.max(Number(merged[key]) || 0, Number(value) || 0);
+      else if (value !== undefined && value !== null) merged[key] = value;
+    }
+    native.stats = merged;
+    ui.cachedStats = merged;
+    saveCachedStats(merged);
+  }
   native.fallback = response.fallback === true;
   if (response.ok) native.available = true;
 }
@@ -256,6 +287,8 @@ function mergeNativeSettings(raw) {
   if (!stored || typeof stored !== "object") return;
   const migratedHere = settings.migratedV2 === true;
   const merged = { ...settings, ...stored };
+  // A code redeemed on this device must not be removed by an older native copy.
+  merged.plusUnlocked = settings.plusUnlocked === true || stored.plusUnlocked === true;
   if (!AVAILABLE_LANGS.includes(stored.language)) merged.language = settings.language || null;
   if (!["auto", "light", "dark"].includes(merged.theme)) merged.theme = "auto";
   if (!["auto", "mobile", "desktop"].includes(merged.viewMode)) merged.viewMode = "auto";
@@ -285,13 +318,40 @@ function setupNativeBridge() {
   };
 }
 
-async function loadNativeState({ initial = false } = {}) {
-  if (!Native.available) return;
+function liveStateKey() {
+  const stats = nativeStats();
+  return JSON.stringify([
+    ui.native.extensionEnabled,
+    ui.native.isPlus,
+    stats.recentBlocked || 0,
+    stats.blockedAds || 0,
+    stats.blockedTrackers || 0,
+    stats.blockedMalicious || 0,
+    stats.wallsRemoved || 0,
+    stats.scrollRestored || 0,
+    stats.activeTotal || 0,
+  ]);
+}
+
+async function loadNativeState({ initial = false, quiet = false } = {}) {
+  if (!Native.available) {
+    if (initial) render();
+    return;
+  }
+  const beforeKey = liveStateKey();
+  const beforePlus = isPlus();
   const requestedAt = Date.now();
   const response = await Native.call("getState");
-  if (!response || response.unavailable) return;
+  if (!response || response.unavailable) {
+    if (initial) render();
+    return;
+  }
   applyNativeState(response);
-  if (response.settings && settingsDirtyAt <= requestedAt) mergeNativeSettings(response.settings);
+  if (response.settings && settingsDirtyAt <= requestedAt) {
+    const beforePlus = settings.plusUnlocked === true;
+    mergeNativeSettings(response.settings);
+    if (settings.plusUnlocked === true && !beforePlus) saveSettings();
+  }
   // Native settings can carry the language when the web store was empty.
   if (ui.sheet === "language" && settings.language) ui.sheet = null;
   if (!ui.platformTouched) ui.tutorialPlatform = ui.native.platform === "iOS" ? "iOS" : "macOS";
@@ -302,7 +362,32 @@ async function loadNativeState({ initial = false } = {}) {
   // the native store so the extension sees the same decision.
   if (initial && needsV2Migration) saveSettings();
   applyChrome();
-  render();
+  const afterKey = liveStateKey();
+  if (initial) {
+    render();
+  } else if (afterKey !== beforeKey) {
+    // Update counters and status in place unless a plan change or sheet needs
+    // a full repaint.
+    if (ui.sheet || isPlus() !== beforePlus) render();
+    else if (!updateLiveDom()) render();
+  }
+  ui.lastLiveKey = afterKey;
+}
+
+function startStatePolling() {
+  if (!Native.available || ui.pollTimer) return;
+  const tick = () => {
+    if (document.visibilityState === "hidden") return;
+    if (typeof navigator !== "undefined" && navigator.onLine === false) return;
+    void loadNativeState({ quiet: true });
+  };
+  ui.pollTimer = setInterval(tick, 5_000);
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") tick();
+  });
+  window.addEventListener("online", () => {
+    void loadNativeState({ quiet: true });
+  });
 }
 
 function renderTopbar() {
@@ -384,7 +469,10 @@ function showToast(message) {
 
 function closeSheet() {
   if (ui.sheet === "language" && !settings.language) return;
-  if (ui.sheet === "plus") ui.codeFeedback = null;
+  if (ui.sheet === "plus") {
+    ui.codeFeedback = null;
+    ui.restoreFeedback = null;
+  }
   ui.sheet = null;
   render();
 }
@@ -392,21 +480,36 @@ function closeSheet() {
 async function restorePurchases() {
   if (ui.restoring) return;
   if (!Native.available) {
+    ui.restoreFeedback = { tone: "error", text: t("toast.previewPurchase") };
+    render();
     showToast(t("toast.previewPurchase"));
     return;
   }
   ui.restoring = true;
+  ui.restoreFeedback = { tone: "info", text: t("plus.restoring") };
   render();
-  const response = await Native.call("restorePurchases");
+  let response = { ok: false };
+  try {
+    response = await Native.call("restorePurchases");
+  } catch (_error) {
+    response = { ok: false };
+  }
   ui.restoring = false;
-  if (response.ok) {
+  if (response && response.ok) {
     applyNativeState(response);
+    ui.restoreFeedback = { tone: "ok", text: t("toast.restored") };
     render();
     showToast(t("toast.restored"));
-  } else if (response.error === "no-purchases") {
+  } else if (response && response.error === "no-purchases") {
+    ui.restoreFeedback = { tone: "error", text: t("toast.noPurchases") };
     render();
     showToast(t("toast.noPurchases"));
+  } else if (response && response.timeout) {
+    ui.restoreFeedback = { tone: "error", text: t("toast.restoreTimeout") };
+    render();
+    showToast(t("toast.restoreTimeout"));
   } else {
+    ui.restoreFeedback = { tone: "error", text: t("toast.restoreError") };
     render();
     showToast(t("toast.restoreError"));
   }
@@ -450,15 +553,93 @@ function resetSettings() {
   showToast(t("toast.resetDone"));
 }
 
-function updateRuleRowText() {
-  const rules = activeRuleStats();
+function blockedBreakdownText(stats) {
   const locale = localeCode();
-  const liveStats = (ui.native && ui.native.stats) || {};
-  const liveRules = Number(liveStats.activeTotal) > 0 ? Number(liveStats.activeTotal) : rules.active;
-  const sub = document.getElementById("rules-row-sub");
-  const value = document.getElementById("rules-row-value");
-  if (sub) sub.textContent = `${formatNumber(liveRules, locale)} ${t("set.rulesOf")} ${formatNumber(rules.freeTotal + rules.plusTotal, locale)}`;
-  if (value) value.textContent = formatCompact(liveRules, locale);
+  return formatTemplate(t("stats.blockedBreakdown"), {
+    ads: formatNumber(stats.blockedAds || 0, locale),
+    trackers: formatNumber(stats.blockedTrackers || 0, locale),
+    malicious: formatNumber(stats.blockedMalicious || 0, locale),
+  });
+}
+
+function updateLiveDom() {
+  const stats = nativeStats();
+  const status = statusInfo();
+  const setText = (selector, text) => {
+    const node = document.querySelector(selector);
+    if (node && node.textContent !== text) node.textContent = text;
+  };
+  const dot = document.querySelector(".hero-status .status-dot");
+  if (dot) {
+    dot.classList.toggle("on", status.on);
+    dot.classList.toggle("pending", !status.on);
+  }
+  setText("#hero-status-text", status.label);
+  const cta = document.getElementById("hero-cta-primary");
+  if (cta) {
+    const nextAction = status.on ? "open-tutorial" : "open-tutorial-activate";
+    if (cta.dataset.action !== nextAction) {
+      cta.dataset.action = nextAction;
+      cta.innerHTML = `${icon(status.on ? "book" : "shieldCheck", 18)}<span>${status.on ? t("hero.ctaActive") : t("hero.ctaActivate")}</span>`;
+    }
+  }
+  const locale = localeCode();
+  const setStat = (key, value) => {
+    const node = document.querySelector(`[data-stat="${key}"]`);
+    if (node) {
+      const text = formatCompact(value, locale);
+      if (node.textContent !== text) node.textContent = text;
+      const card = node.closest(".stat-card");
+      if (card) card.title = formatNumber(value, locale);
+    }
+  };
+  setStat("blocked", Number(stats.recentBlocked) || 0);
+  setStat("walls", Number(stats.wallsRemoved) || 0);
+  setStat("rules", Number(stats.activeTotal) > 0 ? Number(stats.activeTotal) : activeRuleStats().active);
+  const breakdown = document.getElementById("blocked-breakdown");
+  const breakdownText = blockedBreakdownText(stats);
+  if (breakdown && breakdown.textContent !== breakdownText) breakdown.textContent = breakdownText;
+  const wallsDetail = document.getElementById("walls-detail");
+  const detailText = formatTemplate(t("stats.wallsDetail"), { scroll: formatNumber(stats.scrollRestored || 0, locale) });
+  if (wallsDetail && wallsDetail.textContent !== detailText) wallsDetail.textContent = detailText;
+  return true;
+}
+
+function quickActionMarkup(action) {
+  const allOn = filtersAllOn();
+  if (action === "toggle-blocking") {
+    return `${icon(allOn ? "shieldCheck" : "ban", 18)}<span>${allOn ? t("qa.powerOn") : t("qa.powerOff")}</span>`;
+  }
+  if (action === "toggle-all-filters") {
+    return `<span class="tile tile-${allOn ? "mint" : "slate"}">${icon(allOn ? "eyeOff" : "shieldCheck", 20)}</span>
+      <span class="quick-copy"><strong>${t(allOn ? "qa.disable" : "qa.enable")}</strong><span>${t(allOn ? "qa.disableSub" : "qa.enableSub")}</span></span>`;
+  }
+  return "";
+}
+
+function syncBlockingUI() {
+  const allOn = filtersAllOn();
+  document.querySelectorAll('[data-action="toggle-blocking"]').forEach((button) => {
+    button.classList.toggle("is-on", allOn);
+    button.setAttribute("aria-pressed", allOn ? "true" : "false");
+    button.innerHTML = quickActionMarkup("toggle-blocking");
+  });
+  document.querySelectorAll('[data-action="toggle-all-filters"]').forEach((button) => {
+    const tile = button.querySelector(".tile");
+    if (tile) {
+      tile.className = `tile tile-${allOn ? "mint" : "slate"}`;
+      tile.innerHTML = icon(allOn ? "eyeOff" : "shieldCheck", 20);
+    }
+    const strong = button.querySelector(".quick-copy strong");
+    const sub = button.querySelector(".quick-copy span");
+    if (strong) strong.textContent = t(allOn ? "qa.disable" : "qa.enable");
+    if (sub) sub.textContent = t(allOn ? "qa.disableSub" : "qa.enableSub");
+  });
+  document.querySelectorAll("[data-toggle]").forEach((button) => {
+    const key = button.dataset.toggle;
+    if (key in settings) button.setAttribute("aria-checked", settings[key] !== false ? "true" : "false");
+  });
+  updateLiveDom();
 }
 
 // ---------------------------------------------------------------------------
@@ -476,7 +657,7 @@ function toggleAllFilters() {
   for (const key of FILTER_KEYS) settings[key] = turnOn;
   saveSettings();
   applyChrome();
-  render();
+  syncBlockingUI();
   showToast(t(turnOn ? "toast.filtersOn" : "toast.filtersOff"));
 }
 
@@ -499,10 +680,22 @@ async function reloadFilters() {
   Object.assign(settings, recommended);
   if (isPlus()) settings.bypassAdvanced = true;
   saveSettings();
-  if (Native.available) await Native.call("refreshState");
+  let failed = false;
+  if (Native.available) {
+    try {
+      const response = await Native.call("refreshState");
+      failed = Boolean(response && response.ok === false);
+    } catch (_error) {
+      failed = true;
+    }
+  } else if (typeof navigator !== "undefined" && navigator.onLine === false) {
+    failed = true;
+  }
   ui.reloadingFilters = false;
   render();
-  showToast(t("toast.filtersReloaded"));
+  if (failed && typeof navigator !== "undefined" && navigator.onLine === false) showToast(t("toast.offline"));
+  else if (failed) showToast(t("toast.rulesError"));
+  else showToast(t("toast.filtersReloaded"));
 }
 
 function handleToggle(key) {
@@ -524,7 +717,7 @@ function handleToggle(key) {
   document.querySelectorAll(`[data-toggle="${key}"]`).forEach((button) => {
     button.setAttribute("aria-checked", settings[key] ? "true" : "false");
   });
-  updateRuleRowText();
+  syncBlockingUI();
 }
 
 function handleAction(action, element) {
@@ -555,6 +748,7 @@ function handleAction(action, element) {
     case "open-plus":
       ui.sheet = "plus";
       ui.codeFeedback = null;
+      ui.restoreFeedback = null;
       render();
       break;
     case "select-language":
@@ -600,6 +794,7 @@ function handleAction(action, element) {
       }
       break;
     case "toggle-all-filters":
+    case "toggle-blocking":
       toggleAllFilters();
       break;
     case "reload-filters":
@@ -674,14 +869,53 @@ function handleKeyDown(event) {
   closeSheet();
 }
 
+function setupKeyboardAndConnectivity() {
+  const root = document.documentElement;
+  const syncViewport = () => {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    root.style.setProperty("--vv-height", `${Math.round(vv.height)}px`);
+    root.classList.toggle("keyboard-open", vv.height < window.innerHeight * 0.78);
+  };
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener("resize", syncViewport);
+    window.visualViewport.addEventListener("scroll", syncViewport);
+    syncViewport();
+  }
+  document.addEventListener("focusin", (event) => {
+    const target = event.target;
+    if (!(target instanceof HTMLElement) || !target.matches("input, select, textarea")) return;
+    setTimeout(() => {
+      try {
+        target.scrollIntoView({ block: "center", behavior: settings.reduceMotion ? "auto" : "smooth" });
+      } catch (_error) {
+        target.scrollIntoView();
+      }
+    }, 180);
+  });
+  window.addEventListener("offline", () => showToast(t("toast.offline")));
+  window.addEventListener("online", () => showToast(t("toast.online")));
+}
+
 function boot() {
   setupNativeBridge();
+  setupKeyboardAndConnectivity();
   document.addEventListener("click", handleClick);
   document.addEventListener("change", handleChange);
   document.addEventListener("keydown", handleKeyDown);
+  document.addEventListener("input", (event) => {
+    const target = event.target;
+    if (target instanceof HTMLElement && target.id === "plus-code" && ui.codeFeedback) {
+      ui.codeFeedback = null;
+      const feedback = document.getElementById("code-feedback");
+      if (feedback) feedback.remove();
+      target.classList.remove("is-error");
+    }
+  });
   applyChrome();
   render();
   void loadNativeState({ initial: true });
+  startStatePolling();
 }
 
 if (document.readyState === "loading") {

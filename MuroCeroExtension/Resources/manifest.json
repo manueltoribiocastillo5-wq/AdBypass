@@ -95,6 +95,11 @@
         "path": "rules/annoyances_1.json"
       },
       {
+        "id": "malicious_1",
+        "enabled": true,
+        "path": "rules/malicious_1.json"
+      },
+      {
         "id": "plus_1",
         "enabled": false,
         "path": "rules/plus_1.json"

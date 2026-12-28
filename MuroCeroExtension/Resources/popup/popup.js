@@ -7,6 +7,8 @@
     es: {
       status: "Protección activa",
       statusOff: "Protección desactivada",
+      powerOn: "Bloqueo activo · Pausar",
+      powerOff: "Bloqueo en pausa · Activar",
       hero: "Anuncios, rastreadores y muros anti-bloqueador, bajo control.",
       rules: "Reglas activas",
       blocked: "Bloqueos recientes",
@@ -33,6 +35,8 @@
     en: {
       status: "Protection is on",
       statusOff: "Protection is off",
+      powerOn: "Blocking on · Pause",
+      powerOff: "Blocking paused · Turn on",
       hero: "Ads, trackers and anti-adblock walls, under control.",
       rules: "Active rules",
       blocked: "Recent blocks",
@@ -58,6 +62,9 @@
     },
     pt: {
       status: "Proteção ativa",
+      statusOff: "Proteção desativada",
+      powerOn: "Bloqueio ativo · Pausar",
+      powerOff: "Bloqueio em pausa · Ativar",
       hero: "Anúncios, rastreadores e muros anti-bloqueador, sob controle.",
       rules: "Regras ativas",
       blocked: "Bloqueios recentes",
@@ -83,6 +90,9 @@
     },
     fr: {
       status: "La protection est active",
+      statusOff: "La protection est désactivée",
+      powerOn: "Blocage actif · Mettre en pause",
+      powerOff: "Blocage en pause · Activer",
       hero: "Publicités, traqueurs et murs anti-bloqueur, sous contrôle.",
       rules: "Règles actives",
       blocked: "Blocages récents",
@@ -108,6 +118,9 @@
     },
     de: {
       status: "Schutz ist aktiv",
+      statusOff: "Schutz ist aus",
+      powerOn: "Blockierung an · Pausieren",
+      powerOff: "Blockierung pausiert · Einschalten",
       hero: "Werbung, Tracker und Anti-Blocker-Mauern unter Kontrolle.",
       rules: "Aktive Regeln",
       blocked: "Letzte Blockierungen",
@@ -133,6 +146,7 @@
     },
   };
 
+  const FILTER_KEYS = ["blockAds", "blockTrackers", "blockSocial", "blockAnnoyances", "bypassEnabled"];
   let lang = "es";
   let config = null;
   let stats = null;
@@ -210,6 +224,12 @@
     $("toggles").innerHTML = rows.join("");
     $("toggles").setAttribute("aria-label", t("quickSettings"));
 
+    const allOn = FILTER_KEYS.every((key) => config[key] !== false);
+    const powerBtn = $("powerBtn");
+    powerBtn.textContent = allOn ? t("powerOn") : t("powerOff");
+    powerBtn.classList.toggle("is-on", allOn);
+    powerBtn.setAttribute("aria-pressed", allOn ? "true" : "false");
+
     $("note").textContent = noteText;
     $("footPromise").textContent = t("promise");
     $("footHint").textContent = t("hint");
@@ -228,6 +248,28 @@
       $("popup").removeAttribute("aria-busy");
     }
   }
+
+  $("powerBtn").addEventListener("click", () => {
+    if (!config) return;
+    const turnOn = !FILTER_KEYS.every((key) => config[key] !== false);
+    const patch = {};
+    for (const key of FILTER_KEYS) {
+      config[key] = turnOn;
+      patch[key] = turnOn;
+    }
+    noteText = "";
+    render();
+    void (async () => {
+      try {
+        const response = await api.runtime.sendMessage({ type: "updateConfig", patch });
+        if (response && response.ok) config = response.config;
+        else noteText = t("error");
+      } catch (_error) {
+        noteText = t("error");
+      }
+      render();
+    })();
+  });
 
   $("toggles").addEventListener("click", (event) => {
     const row = event.target.closest(".toggle-row");

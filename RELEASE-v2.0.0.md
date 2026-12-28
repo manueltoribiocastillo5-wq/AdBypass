@@ -9,6 +9,14 @@ Descargas: **MuroCero-2.0.0-macos.dmg** (Mac, Apple silicon e Intel) y **MuroCer
 - **Botones instantáneos**: los interruptores del popup y de Ajustes responden al momento (UI optimista) y el popup ya no espera a la app contenedora.
 - **Plus**: código gratis **Manuel**, safe area/Dynamic Island, scroll sin solapamientos, y botones Activar y Restaurar compras con aviso claro.
 - **Idioma**: se guarda y ya no vuelve a preguntar en cada apertura; errores visibles si la app nativa no responde.
+- **Contadores reales y persistentes**: «Bloqueos recientes» y «Muros retirados» ya no salen en 0. Se alimentan de eventos reales (elementos cosméticos ocultados, reglas de red cuando Safari las informa, muros y fondos retirados, scroll restaurado) y muestran anuncios, rastreadores, maliciosos y muros. Se guardan en el dispositivo y sobreviven al cierre.
+- **Bloqueo más potente**: 126.286 reglas de red (incluye 12.443 dominios maliciosos verificados) y 38.057 filtros cosméticos; reparto justo por categoría para que anuncios no deje sin cosméticos a rastreadores o molestias.
+- **Bypass en tres capas**: señuelos y scripts falsos con 200 OK, retirada de muro/fondo oscuro/scroll, y refuerzo continuo con CSS preventivo de muros y observador/barridos tardíos.
+- **Botón verde rápido**: en la portada y en el popup apaga o enciende todo el bloqueo al instante.
+- **UI compacta y optimista**: tarjetas, ajustes y hojas más compactas; los interruptores y el botón verde responden en el mismo toque sin esperar a la app.
+- **Plus**: código **Manuel** con aviso en línea, Restaurar compras con estado visible, scroll cómodo, safe area/Dynamic Island y teclado que no tapa el campo.
+- **Estado y persistencia**: «Extensión no detectada» se actualiza solo al activar la extensión (consulta periódica y al volver a la app); contadores, interruptores, idioma y Plus se conservan al cerrar y abrir.
+- **Robustez**: modo claro/oscuro revisado, foco visible, objetivos táctiles más grandes, menos movimiento si se pide, errores visibles si fallan las reglas o no hay conexión, sin ajustes internos ni registros de depuración y traducciones completas en los cinco idiomas.
 
 ## Novedades 2.0.0
 
@@ -30,4 +38,4 @@ Descargas: **MuroCero-2.0.0-macos.dmg** (Mac, Apple silicon e Intel) y **MuroCer
 ### Código Plus gratis
 En la hoja Plus, escribe: **Manuel**
 
-Versión de catálogo: **2.0.0**
+Versión de catálogo: **2.0.0** (misma versión 2.00, compilación actualizada)

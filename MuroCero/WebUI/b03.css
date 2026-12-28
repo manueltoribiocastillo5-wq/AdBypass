@@ -554,3 +554,236 @@
     padding: 8px 10px;
   }
 }
+
+/* Compact 2.0.0 refresh and quick power button ------------------------------- */
+
+.page.home {
+  padding: 18px 24px calc(30px + env(safe-area-inset-bottom));
+  gap: 16px;
+}
+
+.hero-card {
+  padding: 24px 26px 22px;
+  gap: 20px;
+  border-radius: 22px;
+}
+
+.hero-copy {
+  gap: 11px;
+}
+
+.hero-card h1 {
+  font-size: clamp(27px, 4.6vw, 38px);
+}
+
+.hero-lead {
+  font-size: 15px;
+}
+
+.hero-actions {
+  gap: 8px;
+}
+
+.btn-hero-power,
+.btn-hero-primary,
+.btn-hero-ghost {
+  min-height: 44px;
+  padding: 9px 15px;
+  font-size: 13.5px;
+  border-radius: 13px;
+}
+
+.btn-hero-power {
+  background: var(--green-soft);
+  border-color: color-mix(in srgb, var(--green) 35%, transparent);
+  color: var(--green);
+}
+
+.btn-hero-power.is-on {
+  background: var(--green);
+  border-color: var(--green);
+  color: #06210f;
+}
+
+.btn-hero-power.is-on:hover {
+  background: color-mix(in srgb, var(--green) 86%, #000000);
+}
+
+.btn-hero-primary {
+  background: var(--accent);
+  color: #ffffff;
+}
+
+.btn-hero-ghost {
+  background: var(--field);
+  border-color: var(--line);
+  color: var(--text);
+}
+
+.stats-grid {
+  gap: 10px;
+}
+
+.stat-card {
+  padding: 14px 14px 12px;
+  border-radius: 17px;
+  gap: 2px;
+}
+
+.stat-top {
+  margin-bottom: 5px;
+}
+
+.stat-value {
+  font-size: 23px;
+}
+
+.stat-label {
+  font-size: 12.5px;
+}
+
+.stat-hint,
+.stat-detail {
+  font-size: 11.5px;
+  line-height: 1.35;
+}
+
+.stat-detail {
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+.quick-card {
+  padding: 14px 16px;
+  gap: 9px;
+  border-radius: 17px;
+}
+
+.quick-btn {
+  padding: 10px 12px;
+  gap: 10px;
+  min-height: 48px;
+  border-radius: 14px;
+}
+
+.quick-copy strong {
+  font-size: 13.5px;
+}
+
+.quick-copy span {
+  font-size: 11.5px;
+}
+
+.section {
+  gap: 11px;
+}
+
+.section-head h2,
+.promise-copy h2 {
+  font-size: 21px;
+}
+
+.section-head p,
+.promise-copy p {
+  font-size: 13.5px;
+}
+
+.feature-grid {
+  gap: 10px;
+}
+
+.feature-card {
+  padding: 15px;
+  border-radius: 17px;
+  gap: 7px;
+}
+
+.feature-card h3 {
+  font-size: 14.5px;
+}
+
+.feature-card p {
+  font-size: 12.5px;
+}
+
+.promise-card {
+  padding: 20px;
+  border-radius: 22px;
+  gap: 18px;
+}
+
+.promise-board {
+  gap: 8px;
+}
+
+.promise-row {
+  padding: 13px 14px;
+}
+
+.promise-row strong {
+  font-size: 14px;
+}
+
+.promise-row p {
+  font-size: 12.5px;
+}
+
+.home-footer {
+  font-size: 12px;
+}
+
+.btn,
+.quick-btn,
+.switch,
+.nav-pill,
+.icon-btn,
+.close-btn,
+.link-btn,
+.segmented button,
+.lang-option,
+.row-action {
+  touch-action: manipulation;
+}
+
+.close-btn,
+.icon-btn {
+  min-width: 40px;
+  min-height: 40px;
+}
+
+@media (max-width: 700px) {
+  .page.home {
+    padding: 14px 14px calc(26px + env(safe-area-inset-bottom));
+    gap: 13px;
+  }
+
+  .hero-card {
+    padding: 20px 17px 18px;
+  }
+
+  .stat-card {
+    padding: 12px 12px 11px;
+  }
+
+  .hero-actions .btn {
+    flex: 1 1 auto;
+  }
+
+  .quick-card {
+    padding: 12px;
+  }
+
+  .promise-card {
+    padding: 17px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001s !important;
+    transition-duration: 0.001s !important;
+    scroll-behavior: auto !important;
+  }
+}

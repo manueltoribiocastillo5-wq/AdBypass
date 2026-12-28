@@ -185,6 +185,6 @@ test("validateRule rejects conditions WebKit does not accept", () => {
 });
 
 test("default cosmetic caps stay within the documented limits", () => {
-  assert.equal(MAX_GENERIC_COSMETIC, 2_500);
-  assert.equal(MAX_SPECIFIC_COSMETIC, 6_000);
+  assert.equal(MAX_GENERIC_COSMETIC, 5_000);
+  assert.equal(MAX_SPECIFIC_COSMETIC, 14_000);
 });

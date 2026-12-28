@@ -1,7 +1,11 @@
 /*
  * MuroCero — anti-detection userscript (page context, document_start, top frame).
  *
- * Two layers, one goal: stop anti-adblock walls without fighting the page:
+ * Three layers, one goal: stop anti-adblock walls without fighting the page:
+ *   1) API decoys and fake detector scripts (answered 200 OK, empty body).
+ *   2) Wall, dark backdrop, overlay and scroll removal.
+ *   3) Preventive wall CSS injected by the bridge plus continuous observation
+ *      and late rescans (stronger with Plus).
  *
  *  Basic (always in the free version)
  *   - Neutralises common decoy variables that anti-adblock scripts set or read.
@@ -236,7 +240,20 @@
 
   for (const name of DECOY_FALSE) installDecoy(name, false, true);
   for (const name of DECOY_TRUE) installDecoy(name, true, true);
-  for (const name of ["blockAdBlock", "fuckAdBlock", "FuckAdBlock", "BlockAdBlock", "adBlockDetector", "AdBlockDetector"]) {
+  for (const name of [
+    "blockAdBlock",
+    "fuckAdBlock",
+    "FuckAdBlock",
+    "BlockAdBlock",
+    "blockAdBlockDetector",
+    "adBlockDetector",
+    "AdBlockDetector",
+    "adblockDetect",
+    "AdblockDetect",
+    "detectAdblock",
+    "detectAdBlock",
+    "AdBlockDetect",
+  ]) {
     installDecoy(name, makeFakeDetector(name), true);
   }
 
@@ -273,7 +290,7 @@
   // Fake ad/detector scripts answer 200 with an empty body. Real ad hosts stay
   // blocked by the network rules.
   const FAKE_SCRIPT_RE =
-    /(adsbygoogle(\.min)?\.js|pagead2\.googlesyndication\.com\/pagead\/js|securepubads\.g\.doubleclick\.net\/tag\/js\/gpt|blockadblock|fuckadblock|adblock-?detector|detectadblock|adblockdetect|ad-?block-?detect\.js)/i;
+    /(adsbygoogle(\.min)?\.js|pagead2\.googlesyndication\.com\/pagead\/js|securepubads\.g\.doubleclick\.net\/tag\/js\/gpt|blockadblock|fuckadblock|block-?ad-?block|fuck-?ad-?block|adblock-?detector|anti-?ad-?block(er)?|detectadblock|adblockdetect|adblock-?detect|ad-?block-?detect\.js)/i;
 
   function isFakeScriptUrl(url) {
     return FAKE_SCRIPT_RE.test(String(url || ""));
@@ -703,6 +720,18 @@
           element.style.setProperty("overflow-x", "auto", "important");
           changed = true;
         }
+        if (computed.pointerEvents === "none") {
+          element.style.removeProperty("pointer-events");
+          changed = true;
+        }
+        if (element.hasAttribute("inert")) {
+          element.removeAttribute("inert");
+          changed = true;
+        }
+        if (element.getAttribute("aria-hidden") === "true") {
+          element.removeAttribute("aria-hidden");
+          changed = true;
+        }
       } catch (_error) {
         // Non-fatal.
       }
@@ -729,6 +758,7 @@
       postTelemetry("scrollRestored");
       try {
         window.dispatchEvent(new Event("resize"));
+        window.dispatchEvent(new Event("scroll"));
       } catch (_error) {
         // Non-fatal.
       }

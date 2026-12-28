@@ -20,7 +20,6 @@
   "stats.rules": "Active rules",
   "stats.rulesHint": "Network and cosmetic, right now",
   "stats.blocked": "Recent blocks",
-  "stats.blockedHint": "Last 5 minutes",
   "stats.walls": "Walls removed",
   "stats.wallsHint": "On this device",
   "stats.plan": "Your plan",
@@ -94,7 +93,6 @@
   "tut.s2Ios3": "Tap MuroCero, turn it on and choose “Allow on Every Website”.",
   "tut.s2Open": "Open Safari Settings",
   "tut.s2Opening": "Opening Settings…",
-  "tut.s2DevNote": "MuroCero missing? For local builds, turn on Safari → Settings → Advanced → Show features for web developers, then choose Develop → Allow Unsigned Extensions in the menu bar.",
   "tut.s2PreviewHint": "In the app for iPhone, iPad or Mac, this button opens Safari settings directly.",
   "tut.mockTitle": "Safari Settings",
   "tut.mockRow1": "MuroCero",
@@ -265,6 +263,15 @@
 
   "toast.filtersReloaded": "Filters restarted: recommended rules reloaded.",
   "toast.filtersOn": "Filters enabled.",
-  "toast.filtersOff": "Filters paused. Turn them back on anytime."
+  "toast.filtersOff": "Filters paused. Turn them back on anytime.",
 
+  "stats.blockedHint": "Real total on this device",
+  "stats.blockedBreakdown": "{ads} ads · {trackers} trackers · {malicious} malicious",
+  "stats.wallsDetail": "{scroll} scroll restored",
+  "qa.powerOn": "Blocking on · Pause",
+  "qa.powerOff": "Blocking paused · Turn on",
+  "toast.rulesError": "Could not apply the rules. Your settings were saved and it will retry.",
+  "toast.offline": "No connection. Local blocking still works.",
+  "toast.online": "Connection restored.",
+  "toast.restoreTimeout": "The App Store took too long. Try again.",
 };

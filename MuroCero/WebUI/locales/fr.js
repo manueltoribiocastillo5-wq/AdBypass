@@ -20,7 +20,6 @@
   "stats.rules": "Règles actives",
   "stats.rulesHint": "Réseau et cosmétique, en ce moment",
   "stats.blocked": "Blocages récents",
-  "stats.blockedHint": "5 dernières minutes",
   "stats.walls": "Murs retirés",
   "stats.wallsHint": "Sur cet appareil",
   "stats.plan": "Votre formule",
@@ -94,7 +93,6 @@
   "tut.s2Ios3": "Touchez MuroCero, activez-le et choisissez « Autoriser sur tous les sites web ».",
   "tut.s2Open": "Ouvrir les réglages de Safari",
   "tut.s2Opening": "Ouverture des réglages…",
-  "tut.s2DevNote": "MuroCero n’apparaît pas ? Pour les versions locales, activez Safari → Réglages → Avancé → Afficher les fonctionnalités pour les développeurs web, puis Develop → Allow Unsigned Extensions dans la barre des menus.",
   "tut.s2PreviewHint": "Dans l’app pour iPhone, iPad ou Mac, ce bouton ouvre directement les réglages de Safari.",
   "tut.mockTitle": "Réglages de Safari",
   "tut.mockRow1": "MuroCero",
@@ -265,5 +263,15 @@
 
   "toast.filtersReloaded": "Filtres redémarrés : règles recommandées rechargées.",
   "toast.filtersOn": "Filtres activés.",
-  "toast.filtersOff": "Filtres en pause. Réactive-les quand tu veux."
+  "toast.filtersOff": "Filtres en pause. Réactive-les quand tu veux.",
+
+  "stats.blockedHint": "Total réel sur cet appareil",
+  "stats.blockedBreakdown": "{ads} pubs · {trackers} traqueurs · {malicious} malveillants",
+  "stats.wallsDetail": "{scroll} défilements restaurés",
+  "qa.powerOn": "Blocage actif · Mettre en pause",
+  "qa.powerOff": "Blocage en pause · Activer",
+  "toast.rulesError": "Impossible d’appliquer les règles. Vos réglages sont enregistrés et une nouvelle tentative sera faite.",
+  "toast.offline": "Hors connexion. Le blocage local reste actif.",
+  "toast.online": "Connexion rétablie.",
+  "toast.restoreTimeout": "L’App Store a mis trop de temps. Réessayez.",
 };

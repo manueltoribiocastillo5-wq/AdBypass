@@ -389,3 +389,106 @@ button.is-busy .icon {
     margin: 24px;
   }
 }
+
+/* Safe areas, Dynamic Island, keyboard and compact sheets ------------------- */
+
+.overlay {
+  height: var(--vv-height, 100dvh);
+  padding-top: max(12px, env(safe-area-inset-top, 0px));
+}
+
+.sheet {
+  max-height: min(92dvh, calc(var(--vv-height, 100dvh) - max(12px, env(safe-area-inset-top, 0px))));
+}
+
+.sheet-scroll {
+  padding: 4px 18px calc(18px + env(safe-area-inset-bottom, 0px));
+  scroll-padding-bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+}
+
+.keyboard-open .overlay {
+  padding-top: max(6px, env(safe-area-inset-top, 0px));
+}
+
+.keyboard-open .sheet {
+  max-height: calc(var(--vv-height, 100dvh) - max(6px, env(safe-area-inset-top, 0px)));
+}
+
+.keyboard-open .sheet-scroll {
+  padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+}
+
+.plus-sheet {
+  margin-bottom: 0;
+}
+
+.plus-hero {
+  padding-top: max(26px, calc(16px + env(safe-area-inset-top, 0px)));
+}
+
+.plus-body {
+  padding-top: 12px;
+  padding-bottom: calc(22px + env(safe-area-inset-bottom, 0px));
+  scroll-padding-bottom: calc(22px + env(safe-area-inset-bottom, 0px));
+}
+
+.code-input {
+  font-size: 16px;
+  min-height: 44px;
+  scroll-margin-bottom: 120px;
+}
+
+.plus-actions {
+  margin-top: 10px;
+  gap: 8px;
+}
+
+.code-feedback.is-ok {
+  color: var(--green);
+}
+
+.restore-feedback {
+  margin: 8px auto 0;
+  max-width: 52ch;
+  text-align: center;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.restore-feedback.tone-ok {
+  color: var(--green);
+}
+
+.restore-feedback.tone-error {
+  color: var(--red);
+}
+
+.restore-feedback.tone-info {
+  color: var(--muted);
+}
+
+.close-btn {
+  width: 40px;
+  height: 40px;
+}
+
+.plus-hero .close-btn-light {
+  top: 12px;
+  right: 12px;
+}
+
+@media (max-width: 700px) {
+  .sheet {
+    border-radius: 20px 20px 0 0;
+  }
+
+  .sheet-header {
+    padding: 12px 12px 10px 16px;
+  }
+
+  .sheet-scroll {
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+}

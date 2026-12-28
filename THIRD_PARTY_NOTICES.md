@@ -34,3 +34,6 @@ Los archivos generados por `tools/build-rules.mjs` a partir de esas listas (`Mur
 El código Swift, JavaScript, HTML y CSS de MuroCero, la interfaz y los iconos propios están bajo la licencia MIT incluida en `LICENSE` (© 2026 manueltoribiocastillo5-wq).
 
 MuroCero no incluye código de uBlock Origin, AdGuard ni Adblock Plus. El convertidor de sintaxis de filtros es propio y solo lee el formato de texto de los filtros.
+
+
+La lista de sitios maliciosos (`filter-sources/malicious.txt`) se deriva de la Online Malicious URL Blocklist de URLhaus (malware-filter) y de Dandelion Sprout's Anti-Malware List. Consulta sus licencias y atribuciones en sus páginas de origen.

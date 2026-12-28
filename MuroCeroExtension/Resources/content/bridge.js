@@ -15,10 +15,45 @@
   const MAIN_SOURCE = "murocero-main";
   const BRIDGE_SOURCE = "murocero-bridge";
   const STYLE_ATTR = "data-mc-style";
-  const pending = { wallsRemoved: 0, scrollRestored: 0 };
+  const WALL_STYLE_ATTR = "data-mc-wall-style";
+  const WALL_SELECTORS = [
+    '[id*="adblock-wall" i]',
+    '[class*="adblock-wall" i]',
+    '[id*="adblock-modal" i]',
+    '[class*="adblock-modal" i]',
+    '[id*="adblock-overlay" i]',
+    '[class*="adblock-overlay" i]',
+    '[id*="anti-adblock" i]',
+    '[class*="anti-adblock" i]',
+    '[id*="adb-modal" i]',
+    '[class*="adb-modal" i]',
+    '[class*="adblocker-modal" i]',
+    '[id*="adblocker-modal" i]',
+  ];
+  const CATEGORY_TELEMETRY = {
+    ads: "blockedAds",
+    malicious: "blockedMalicious",
+    trackers: "blockedTrackers",
+    social: "blockedSocial",
+    annoyances: "blockedAnnoyances",
+    plus: "blockedAds",
+  };
+  const pending = {
+    wallsRemoved: 0,
+    scrollRestored: 0,
+    blockedAds: 0,
+    blockedTrackers: 0,
+    blockedMalicious: 0,
+    blockedSocial: 0,
+    blockedAnnoyances: 0,
+  };
+  const countedBlocked = new WeakSet();
   let flushTimer = null;
+  let countTimer = null;
   let appliedCss = "";
   let lastSelectors = [];
+  let lastGroups = [];
+  let currentConfig = { bypassEnabled: true, removeModals: true };
 
   function send(message) {
     try {
@@ -34,17 +69,88 @@
       clearTimeout(flushTimer);
       flushTimer = null;
     }
-    if (!pending.wallsRemoved && !pending.scrollRestored) return;
-    const stats = { wallsRemoved: pending.wallsRemoved, scrollRestored: pending.scrollRestored };
-    pending.wallsRemoved = 0;
-    pending.scrollRestored = 0;
+    const stats = {};
+    let total = 0;
+    for (const key of Object.keys(pending)) {
+      if (pending[key] > 0) {
+        stats[key] = pending[key];
+        pending[key] = 0;
+        total += stats[key];
+      }
+    }
+    if (!total) return;
     send({ type: "telemetry", stats });
+  }
+
+  function queuePending(key, amount = 1) {
+    if (!Object.prototype.hasOwnProperty.call(pending, key)) return;
+    pending[key] += Math.max(0, Number(amount) || 0);
+    if (!flushTimer) flushTimer = setTimeout(flushTelemetry, 1_600);
   }
 
   function queueTelemetry(kind) {
     if (kind !== "wallsRemoved" && kind !== "scrollRestored") return;
-    pending[kind] += 1;
-    if (!flushTimer) flushTimer = setTimeout(flushTelemetry, 1_800);
+    queuePending(kind, 1);
+  }
+
+  function applyWallCss() {
+    const enabled = currentConfig.bypassEnabled !== false && currentConfig.removeModals !== false;
+    const host = document.head || document.documentElement;
+    if (!host) return;
+    try {
+      let style = document.querySelector(`style[${WALL_STYLE_ATTR}]`);
+      if (!enabled) {
+        if (style) style.remove();
+        return;
+      }
+      if (!style) {
+        style = document.createElement("style");
+        style.setAttribute(WALL_STYLE_ATTR, "wall");
+        host.appendChild(style);
+      }
+      const css = `${WALL_SELECTORS.join(",")}{display:none !important;visibility:hidden !important;pointer-events:none !important;}`;
+      if (style.textContent !== css) style.textContent = css;
+    } catch (_error) {
+      // Non-fatal: the userscript still removes the wall.
+    }
+  }
+
+  function countBlockedNow() {
+    if (!lastGroups.length) return;
+    const found = {};
+    let pendingTotal = 0;
+    for (const group of lastGroups) {
+      const key = CATEGORY_TELEMETRY[group.category];
+      if (!key || !Array.isArray(group.selectors) || !group.selectors.length) continue;
+      let nodes;
+      try {
+        nodes = document.querySelectorAll(group.selectors.join(","));
+      } catch (_error) {
+        continue;
+      }
+      let added = 0;
+      const limit = Math.min(nodes.length, 120);
+      for (let index = 0; index < limit; index += 1) {
+        const node = nodes[index];
+        if (!node || countedBlocked.has(node)) continue;
+        countedBlocked.add(node);
+        added += 1;
+      }
+      if (added) {
+        found[key] = (found[key] || 0) + added;
+        pendingTotal += added;
+      }
+    }
+    if (!pendingTotal) return;
+    for (const [key, amount] of Object.entries(found)) queuePending(key, amount);
+  }
+
+  function scheduleCount(delay = 400) {
+    if (countTimer) clearTimeout(countTimer);
+    countTimer = setTimeout(() => {
+      countTimer = null;
+      countBlockedNow();
+    }, delay);
   }
 
   function applyCosmetic(selectors) {
@@ -75,6 +181,8 @@
 
   function reapplyCosmetic() {
     if (lastSelectors.length) applyCosmetic(lastSelectors);
+    applyWallCss();
+    if (document.readyState !== "loading") scheduleCount(350);
   }
 
   async function loadConfig() {
@@ -87,6 +195,10 @@
     if (!response || !response.ok) return;
 
     const config = response.config || {};
+    currentConfig = {
+      bypassEnabled: config.bypassEnabled !== false,
+      removeModals: config.removeModals !== false,
+    };
     const payload = {
       source: BRIDGE_SOURCE,
       type: "config",
@@ -106,7 +218,10 @@
       // Ignore postMessage failures on detached pages.
     }
     lastSelectors = Array.isArray(response.cosmetic) ? response.cosmetic : [];
+    lastGroups = Array.isArray(response.cosmeticGroups) ? response.cosmeticGroups : [];
     applyCosmetic(lastSelectors);
+    applyWallCss();
+    if (document.readyState !== "loading") scheduleCount(350);
   }
 
   window.addEventListener(
@@ -128,5 +243,13 @@
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", reapplyCosmetic, { once: true });
   }
+  window.addEventListener("load", () => {
+    applyWallCss();
+    scheduleCount(300);
+    setTimeout(() => scheduleCount(0), 1_800);
+  });
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible" && lastGroups.length) scheduleCount(500);
+  });
   void loadConfig();
 })();

@@ -137,7 +137,7 @@ test("generated catalog, cosmetic data and WebUI catalog agree with the rules in
     assert.ok(specificCount <= MAX_SPECIFIC_COSMETIC, `${category} specific cosmetic cap exceeded`);
     assert.equal(data.generic.length + specificCount, entry.cosmetic, `${category} cosmetic totals do not match`);
   }
-  assert.deepEqual(Object.keys(catalog.categories).sort(), ["ads", "annoyances", "plus", "social", "trackers"]);
+  assert.deepEqual(Object.keys(catalog.categories).sort(), ["ads", "annoyances", "malicious", "plus", "social", "trackers"]);
 });
 
 test("all five UI languages have identical keys and cover every key used by the views", () => {

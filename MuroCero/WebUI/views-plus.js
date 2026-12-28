@@ -47,7 +47,7 @@ function renderPlusSheet() {
         <h2 id="plus-title">${t("plus.title")}</h2>
         <p>${t("plus.lead")}</p>
       </div>
-      <div class="sheet-scroll plus-body">
+      <div class="sheet-scroll plus-body" tabindex="0">
         <div class="free-banner">
           <span class="free-banner-ic">${icon("shieldCheck", 22)}</span>
           <div><strong>${t("plus.freeBannerTitle")}</strong><p>${t("plus.freeBannerText")}</p></div>
@@ -83,9 +83,10 @@ function renderPlusSheet() {
         </div>
         ${codeBox}
         <div class="plus-actions">
-          <button class="link-btn" type="button" data-action="restore-purchases" ${ui.restoring ? "disabled" : ""}>${icon("refresh", 15)}<span>${ui.restoring ? t("plus.restoring") : t("plus.restore")}</span></button>
+          <button class="link-btn" type="button" data-action="restore-purchases" ${ui.restoring ? "disabled" : ""} aria-busy="${ui.restoring ? "true" : "false"}">${icon("refresh", 15)}<span>${ui.restoring ? t("plus.restoring") : t("plus.restore")}</span></button>
           <button class="btn btn-soft" type="button" data-action="close-sheet">${t("plus.closeCta")}</button>
         </div>
+        ${ui.restoreFeedback ? `<p class="restore-feedback tone-${ui.restoreFeedback.tone}" id="restore-feedback" role="status" aria-live="polite">${escapeHtml(ui.restoreFeedback.text)}</p>` : ""}
         <p class="plus-optional">${icon("lock", 14)}<span>${t("plus.optionalNote")}</span></p>
       </div>
     </div>

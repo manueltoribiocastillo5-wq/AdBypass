@@ -959,3 +959,80 @@
     padding: 12px 14px;
   }
 }
+
+/* Compact settings and clearer Plus feedback --------------------------------- */
+
+.settings-lead {
+  padding: 8px 2px 2px;
+}
+
+.settings-group {
+  margin: 10px 0 0;
+}
+
+.group-title {
+  font-size: 11.5px;
+  margin: 0 4px 6px;
+}
+
+.group-card {
+  border-radius: 16px;
+}
+
+.row {
+  gap: 11px;
+  padding: 10px 14px;
+  min-height: 52px;
+}
+
+.row-title {
+  font-size: 13.5px;
+}
+
+.row-sub {
+  font-size: 12px;
+}
+
+.tile {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+}
+
+.switch {
+  min-width: 46px;
+  min-height: 30px;
+}
+
+.code-card {
+  padding: 14px;
+}
+
+.plus-hero {
+  padding-left: 18px;
+  padding-right: 18px;
+  padding-bottom: 18px;
+  gap: 6px;
+}
+
+.plus-hero h2 {
+  font-size: 23px;
+}
+
+.plus-hero p {
+  font-size: 13px;
+}
+
+.plan-card {
+  padding: 15px 14px;
+}
+
+.code-feedback {
+  margin-top: 8px;
+}
+
+@media (max-width: 700px) {
+  .row {
+    padding: 10px 12px;
+  }
+}

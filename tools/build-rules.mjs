@@ -23,8 +23,8 @@ export const MAX_REGEX_FILTER_LENGTH = 2_000;
 // Cosmetic lists from public filter lists can contain tens of thousands of
 // selectors. Injecting them all into every page is expensive, so the builder
 // keeps a high-value subset in source order. Network blocking is not capped.
-export const MAX_GENERIC_COSMETIC = 2_500;
-export const MAX_SPECIFIC_COSMETIC = 6_000;
+export const MAX_GENERIC_COSMETIC = 5_000;
+export const MAX_SPECIFIC_COSMETIC = 14_000;
 
 /** Free categories are always complete. "plus" only adds extra protection. */
 export const CATEGORIES = [
@@ -32,6 +32,7 @@ export const CATEGORIES = [
   { id: "trackers", label: "Rastreadores", free: true },
   { id: "social", label: "Widgets sociales", free: true },
   { id: "annoyances", label: "Molestias", free: true },
+  { id: "malicious", label: "Sitios maliciosos", free: true },
   { id: "plus", label: "MuroCero Plus", free: false },
 ];
 
@@ -838,7 +839,13 @@ export function build({ root = process.cwd(), quiet = false } = {}) {
       rules: networkCount,
       cosmetic: cosmeticCount,
       total: totalCount,
-      chunks: chunks.map((chunk) => ({ id: chunk.id, path: chunk.path, rules: chunk.rules.length })),
+      chunks: chunks.map((chunk) => ({
+        id: chunk.id,
+        path: chunk.path,
+        rules: chunk.rules.length,
+        startId: chunk.rules[0]?.id ?? nextRuleId,
+        endId: chunk.rules[chunk.rules.length - 1]?.id ?? nextRuleId,
+      })),
     };
     catalogCategories[category.id] = {
       free: category.free,
