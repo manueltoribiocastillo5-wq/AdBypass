@@ -94,7 +94,6 @@ function renderSettingsSheet() {
   const appearanceRows = [
     themeRow,
     languageRow,
-    toggleRow("globe", "blue", "askLanguageOnOpen", t("set.askLanguage"), t("set.askLanguageSub")),
     toggleRow("bolt", "orange", "reduceMotion", t("set.reduceMotion"), t("set.reduceMotionSub")),
   ];
 
@@ -111,8 +110,8 @@ function renderSettingsSheet() {
     actionRow("trash", "red", t("set.reset"), t("set.resetSub"), "reset-confirm"),
     `<div class="row">
       <span class="tile tile-slate">${icon("layers", 18)}</span>
-      <div class="row-copy"><span class="row-title">${t("stats.rules")}</span><span class="row-sub">${escapeHtml(formatNumber(liveRules, locale))} ${escapeHtml(t("set.rulesOf"))} ${escapeHtml(formatNumber(rules.freeTotal + rules.plusTotal, locale))}</span></div>
-      <span class="row-value">${escapeHtml(formatCompact(liveRules, locale))}</span>
+      <div class="row-copy"><span class="row-title">${t("stats.rules")}</span><span class="row-sub" id="rules-row-sub">${escapeHtml(formatNumber(liveRules, locale))} ${escapeHtml(t("set.rulesOf"))} ${escapeHtml(formatNumber(rules.freeTotal + rules.plusTotal, locale))}</span></div>
+      <span class="row-value" id="rules-row-value">${escapeHtml(formatCompact(liveRules, locale))}</span>
     </div>`,
     versionRow,
   ];

@@ -5,6 +5,7 @@
   const I18N = {
     es: {
       status: "Protección activa",
+      statusOff: "Protección desactivada",
       hero: "Anuncios, rastreadores y muros anti-bloqueador, bajo control.",
       rules: "Reglas activas",
       blocked: "Bloqueos recientes",
@@ -29,6 +30,7 @@
     },
     en: {
       status: "Protection is on",
+      statusOff: "Protection is off",
       hero: "Ads, trackers and anti-adblock walls, under control.",
       rules: "Active rules",
       blocked: "Recent blocks",
@@ -95,7 +97,10 @@
 
     $("planPill").textContent = config.plusActive ? t("plus") : t("free");
     $("planPill").classList.toggle("is-plus", config.plusActive === true);
-    $("statusTitle").textContent = t("status");
+    const blockingOn = config.blockAds !== false || config.blockTrackers !== false || config.blockAnnoyances !== false || config.bypassEnabled !== false;
+    const dot = document.querySelector(".status-dot");
+    if (dot) dot.classList.toggle("off", !blockingOn);
+    $("statusTitle").textContent = blockingOn ? t("status") : t("statusOff");
     $("heroCopy").textContent = t("hero");
 
     $("stats").innerHTML = `
@@ -135,7 +140,7 @@
     }
   }
 
-  $("toggles").addEventListener("click", async (event) => {
+  $("toggles").addEventListener("click", (event) => {
     const row = event.target.closest(".toggle-row");
     if (!row || !config) return;
     const key = row.dataset.key;
@@ -148,19 +153,27 @@
       return;
     }
 
-    const patch = { [key]: !config[key] };
-    try {
-      const response = await api.runtime.sendMessage({ type: "updateConfig", patch });
-      if (response && response.ok) {
-        config = response.config;
-        stats = response.stats;
-      } else {
+    // Flip the switch at once, then save in the background.
+    const next = config[key] === false;
+    config[key] = next;
+    render();
+
+    void (async () => {
+      try {
+        const response = await api.runtime.sendMessage({ type: "updateConfig", patch: { [key]: next } });
+        if (response && response.ok) {
+          config = response.config;
+          if (response.stats && typeof response.stats.activeTotal === "number") stats = response.stats;
+        } else {
+          config[key] = !next;
+          noteText = t("error");
+        }
+      } catch (_error) {
+        config[key] = !next;
         noteText = t("error");
       }
-    } catch (_error) {
-      noteText = t("error");
-    }
-    render();
+      render();
+    })();
   });
 
   void refresh();

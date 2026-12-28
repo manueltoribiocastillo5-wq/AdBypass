@@ -56,6 +56,42 @@
   const MAIN_SOURCE = "murocero-main";
 
   // ---------------------------------------------------------------------------
+  // 0. Stealth helpers
+  // ---------------------------------------------------------------------------
+
+  // Pages often check `Function.prototype.toString.call(fn)` to see if a DOM
+  // method was replaced. Patched functions keep the native source text.
+  const disguisedFunctions = new WeakMap();
+  const nativeFunctionToString = Function.prototype.toString;
+
+  function disguise(patched, original) {
+    try {
+      disguisedFunctions.set(patched, original || patched);
+    } catch (_error) {
+      // WeakMap failure is non-fatal.
+    }
+    return patched;
+  }
+
+  try {
+    const maskedToString = disguise(function toString() {
+      const original = disguisedFunctions.get(this);
+      if (original) {
+        try {
+          return nativeFunctionToString.call(original);
+        } catch (_error) {
+          // Fall through to the real function.
+        }
+      }
+      return nativeFunctionToString.call(this);
+    }, nativeFunctionToString);
+    native.defineProperty(maskedToString, "name", { value: "toString", configurable: true });
+    Function.prototype.toString = maskedToString;
+  } catch (_error) {
+    // Non-fatal: patches still work without the mask.
+  }
+
+  // ---------------------------------------------------------------------------
   // 1. Decoy variables
   // ---------------------------------------------------------------------------
 
@@ -198,7 +234,9 @@
   }
 
   function advancedBaitActive() {
-    return state.bypassEnabled && state.bypassAdvanced && state.plusActive;
+    // Bait measurement protection is part of the basic bypass: every user must
+    // look like a normal browser to silent anti-adblock scripts.
+    return state.bypassEnabled;
   }
 
   function patchBaitMeasurements() {
@@ -210,11 +248,11 @@
         native.defineProperty(HTMLElement.prototype, property, {
           configurable: true,
           enumerable: descriptor.enumerable,
-          get() {
+          get: disguise(function () {
             const value = descriptor.get.call(this);
             if (value === 0 && advancedBaitActive() && isBaitElement(this)) return property.toLowerCase().includes("height") ? 250 : 300;
             return value;
-          },
+          }, descriptor.get),
         });
       } catch (_error) {
         // Ignore hosts where the prototype cannot be changed.
@@ -222,15 +260,47 @@
     }
 
     try {
+      const originalOffsetParent = native.getOwnPropertyDescriptor(HTMLElement.prototype, "offsetParent");
+      if (originalOffsetParent && typeof originalOffsetParent.get === "function") {
+        native.defineProperty(HTMLElement.prototype, "offsetParent", {
+          configurable: true,
+          enumerable: originalOffsetParent.enumerable,
+          get: disguise(function () {
+            const value = originalOffsetParent.get.call(this);
+            if (value === null && advancedBaitActive() && isBaitElement(this)) return document.body || document.documentElement;
+            return value;
+          }, originalOffsetParent.get),
+        });
+      }
+    } catch (_error) {
+      // Non-fatal.
+    }
+
+    try {
       const originalGetBoundingClientRect = Element.prototype.getBoundingClientRect;
       if (typeof originalGetBoundingClientRect === "function") {
-        Element.prototype.getBoundingClientRect = function getBoundingClientRect() {
+        Element.prototype.getBoundingClientRect = disguise(function getBoundingClientRect() {
           const rect = originalGetBoundingClientRect.call(this);
           if (rect.width === 0 && rect.height === 0 && advancedBaitActive() && isBaitElement(this)) {
             return { x: 0, y: 0, top: 0, left: 0, right: 300, bottom: 250, width: 300, height: 250, toJSON() { return {}; } };
           }
           return rect;
-        };
+        }, originalGetBoundingClientRect);
+      }
+    } catch (_error) {
+      // Non-fatal.
+    }
+
+    try {
+      const originalGetClientRects = Element.prototype.getClientRects;
+      if (typeof originalGetClientRects === "function") {
+        Element.prototype.getClientRects = disguise(function getClientRects() {
+          const rects = originalGetClientRects.call(this);
+          if ((!rects || rects.length === 0) && advancedBaitActive() && isBaitElement(this)) {
+            return [{ x: 0, y: 0, top: 0, left: 0, right: 300, bottom: 250, width: 300, height: 250, toJSON() { return {}; } }];
+          }
+          return rects;
+        }, originalGetClientRects);
       }
     } catch (_error) {
       // Non-fatal.
@@ -238,7 +308,7 @@
 
     try {
       const originalGetComputedStyle = native.getComputedStyle;
-      window.getComputedStyle = function getComputedStyle(element, pseudoElement) {
+      window.getComputedStyle = disguise(function getComputedStyle(element, pseudoElement) {
         const style = originalGetComputedStyle.call(window, element, pseudoElement);
         if (!advancedBaitActive() || pseudoElement || !isBaitElement(element)) return style;
         try {
@@ -267,7 +337,7 @@
         } catch (_error) {
           return style;
         }
-      };
+      }, originalGetComputedStyle);
     } catch (_error) {
       // Non-fatal.
     }
@@ -275,10 +345,10 @@
     try {
       if (typeof Element.prototype.checkVisibility === "function") {
         const originalCheckVisibility = Element.prototype.checkVisibility;
-        Element.prototype.checkVisibility = function checkVisibility(...args) {
+        Element.prototype.checkVisibility = disguise(function checkVisibility(...args) {
           if (advancedBaitActive() && isBaitElement(this)) return true;
           return originalCheckVisibility.apply(this, args);
-        };
+        }, originalCheckVisibility);
       }
     } catch (_error) {
       // Non-fatal.
@@ -698,7 +768,7 @@
       observer.observe(target, {
         childList: true,
         subtree: true,
-        attributes: state.bypassAdvanced && state.plusActive,
+        attributes: true,
         attributeFilter: ["class", "id"],
       });
     } catch (_error) {

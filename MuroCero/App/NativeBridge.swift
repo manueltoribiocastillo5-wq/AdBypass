@@ -198,7 +198,14 @@ final class NativeBridge: NSObject, ObservableObject, WKScriptMessageHandler {
             }
         }
         #else
-        var payload = statePayload(extensionEnabled: nil)
+        // iOS has no public API for the Safari extension state. The extension
+        // writes a heartbeat into the shared App Group each time it runs, so
+        // the app can show real activity instead of a fixed label.
+        let defaults = MuroCeroShared.defaults()
+        let lastActive = defaults.double(forKey: MuroCeroShared.lastActiveKey)
+        let recent = lastActive > 0 && Date().timeIntervalSince1970 - lastActive < 86_400
+        var payload = statePayload(extensionEnabled: recent)
+        payload["extensionLastActive"] = lastActive
         for (key, value) in extra { payload[key] = value }
         respond(id: id, ok: ok, payload: payload)
         #endif
@@ -217,6 +224,7 @@ final class NativeBridge: NSObject, ObservableObject, WKScriptMessageHandler {
             "stats": decodeJSONObject(defaults.string(forKey: MuroCeroShared.statsKey)) ?? [:],
             "platform": platformName,
             "fallback": false,
+            "extensionLastActive": defaults.double(forKey: MuroCeroShared.lastActiveKey),
         ]
         if let extensionEnabled {
             payload["extensionEnabled"] = extensionEnabled

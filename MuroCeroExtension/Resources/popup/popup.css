@@ -122,6 +122,11 @@ body {
   flex: none;
 }
 
+.status-dot.off {
+  background: #ff9f0a;
+  box-shadow: 0 0 0 4px rgba(255, 159, 10, 0.18);
+}
+
 .status-row h1 {
   margin: 0;
   font-size: 21px;

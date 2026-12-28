@@ -40,7 +40,7 @@ const DEFAULT_CONFIG = {
   removeModals: true,
   restoreScroll: true,
   countCleaned: true,
-  askLanguageOnOpen: true,
+  askLanguageOnOpen: false,
   reduceMotion: false,
   tutorialDone: false,
   plusActive: false,
@@ -288,7 +288,7 @@ async function collectStats() {
   };
 
   await storageSet({ stats });
-  await syncStatsToNative(stats);
+  void syncStatsToNative(stats);
   await updateBadge(stats);
   return stats;
 }
@@ -343,13 +343,15 @@ async function getConfigForContent(hostname) {
 }
 
 async function updateConfig(patch) {
-  const current = await refreshConfig({ force: true });
+  // Use the cached config so a toggle answers at once. The native sync runs in
+  // the background and must never block the popup.
+  const current = cachedConfig || (await refreshConfig());
   const merged = normaliseConfig({ ...current, ...(patch && typeof patch === "object" ? patch : {}), plusActive: current.plusActive });
   cachedConfig = merged;
   configFetchedAt = Date.now();
   await storageSet({ config: merged });
-  await queueApplyRulesets(merged);
-  await nativeRequest("saveSettings", { settings: JSON.stringify(merged) });
+  queueApplyRulesets(merged);
+  void nativeRequest("saveSettings", { settings: JSON.stringify(merged) });
   return merged;
 }
 
@@ -362,14 +364,20 @@ async function handleMessage(message) {
       await recordTelemetry(message.stats);
       return { ok: true };
     case "getState": {
-      const config = await refreshConfig({ force: true });
+      // Reply at once from the stored config; collectStats uses the cached copy
+      // so opening the popup never waits for the native app timeout.
+      if (!cachedConfig) {
+        const stored = await storageGet(["config"]);
+        cachedConfig = normaliseConfig(stored.config || {});
+        configFetchedAt = Date.now();
+      }
       const stats = await collectStats();
-      return { ok: true, config, stats, catalog: RULES_INDEX };
+      return { ok: true, config: cachedConfig, stats, catalog: RULES_INDEX };
     }
     case "updateConfig": {
       const config = await updateConfig(message.patch);
-      const stats = await collectStats();
-      return { ok: true, config, stats };
+      const stored = await storageGet(["stats"]);
+      return { ok: true, config, stats: stored.stats && typeof stored.stats === "object" ? stored.stats : {} };
     }
     case "refresh": {
       await refreshConfig({ force: true });

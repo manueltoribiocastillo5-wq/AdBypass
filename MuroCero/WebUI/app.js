@@ -4,7 +4,7 @@ const STORAGE_KEY = "murocero.settings.v1";
 const AVAILABLE_LANGS = ["es", "en", "pt", "fr", "de"];
 // FNV-1a hashes of the creator codes that unlock Plus for free. Dash, space and
 // case differences do not matter. Codes are not written in plain text here.
-const PLUS_CODE_HASHES = new Set([3436473431, 1313345549]);
+const PLUS_CODE_HASHES = new Set([3440526151]);
 const DEFAULT_SETTINGS = {
   language: null,
   theme: "auto",
@@ -17,7 +17,7 @@ const DEFAULT_SETTINGS = {
   removeModals: true,
   restoreScroll: true,
   countCleaned: true,
-  askLanguageOnOpen: true,
+  askLanguageOnOpen: false,
   reduceMotion: false,
   tutorialDone: false,
   plusUnlocked: false,
@@ -56,7 +56,7 @@ let settings = loadLocalSettings();
 let settingsDirtyAt = 0;
 
 const ui = {
-  sheet: settings.askLanguageOnOpen !== false || !settings.language ? "language" : null,
+  sheet: settings.language ? null : "language",
   langDraft: settings.language || detectBrowserLanguage(),
   tutorialStep: 0,
   tutorialPlatform: guessPlatform(),
@@ -467,6 +467,17 @@ function resetSettings() {
   showToast(t("toast.resetDone"));
 }
 
+function updateRuleRowText() {
+  const rules = activeRuleStats();
+  const locale = localeCode();
+  const liveStats = (ui.native && ui.native.stats) || {};
+  const liveRules = Number(liveStats.activeTotal) > 0 ? Number(liveStats.activeTotal) : rules.active;
+  const sub = document.getElementById("rules-row-sub");
+  const value = document.getElementById("rules-row-value");
+  if (sub) sub.textContent = `${formatNumber(liveRules, locale)} ${t("set.rulesOf")} ${formatNumber(rules.freeTotal + rules.plusTotal, locale)}`;
+  if (value) value.textContent = formatCompact(liveRules, locale);
+}
+
 function handleToggle(key) {
   const booleanKeys = ["blockAds", "blockTrackers", "blockSocial", "blockAnnoyances", "bypassEnabled", "removeModals", "restoreScroll", "countCleaned", "askLanguageOnOpen", "reduceMotion"];
   if (key === "bypassAdvanced") {
@@ -481,7 +492,12 @@ function handleToggle(key) {
   settings[key] = settings[key] === false;
   saveSettings();
   applyChrome();
-  render();
+  // Update the switch in place so the response is instant and the animation
+  // does not restart.
+  document.querySelectorAll(`[data-toggle="${key}"]`).forEach((button) => {
+    button.setAttribute("aria-checked", settings[key] ? "true" : "false");
+  });
+  updateRuleRowText();
 }
 
 function handleAction(action, element) {

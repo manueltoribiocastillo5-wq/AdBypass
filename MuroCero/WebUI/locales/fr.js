@@ -11,7 +11,7 @@
   "hero.ctaActive": "Voir le tutoriel",
   "hero.ctaPlus": "Découvrir Plus",
   "hero.statusOn": "Extension active dans Safari",
-  "hero.statusPending": "Prêt à activer dans Safari",
+  "hero.statusPending": "Extension non détectée dans Safari",
   "hero.statusNote": "Sans compte. Sans pistage.",
   "hero.chipAds": "Pubs bloquées",
   "hero.chipWalls": "Murs retirés",

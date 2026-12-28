@@ -10,6 +10,7 @@ enum MuroCeroShared {
     static let settingsKey = "murocero.settings"
     static let statsKey = "murocero.stats"
     static let plusKey = "murocero.plus"
+    static let lastActiveKey = "murocero.lastActive"
 
     static func defaults() -> UserDefaults {
         UserDefaults(suiteName: appGroupID) ?? .standard

@@ -21,6 +21,9 @@ final class SafariWebExtensionHandler: NSObject, NSExtensionRequestHandling {
     private func handle(_ message: [String: Any]) -> [String: Any] {
         let defaults = MuroCeroShared.defaults()
         let type = message["type"] as? String ?? ""
+        // Any message proves the extension is alive. The app reads this stamp
+        // to show whether Safari has run MuroCero recently.
+        defaults.set(Date().timeIntervalSince1970, forKey: MuroCeroShared.lastActiveKey)
 
         switch type {
         case "getConfig":
@@ -28,6 +31,7 @@ final class SafariWebExtensionHandler: NSObject, NSExtensionRequestHandling {
                 "ok": true,
                 "plusActive": defaults.bool(forKey: MuroCeroShared.plusKey) || MuroCeroShared.hasSecretPlusUnlock(in: defaults),
                 "settings": defaults.string(forKey: MuroCeroShared.settingsKey) ?? "",
+                "lastActive": defaults.double(forKey: MuroCeroShared.lastActiveKey),
             ]
 
         case "saveSettings":
