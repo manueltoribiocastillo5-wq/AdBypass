@@ -3,6 +3,8 @@ name: Build installers
 on:
   workflow_dispatch:
   push:
+    branches:
+      - main
     tags:
       - 'v*'
 
@@ -16,12 +18,17 @@ concurrency:
 jobs:
   build:
     runs-on: macos-15
-    env:
-      VERSION: 2.0.0
-      RELEASE_TAG: v2.0.0
     steps:
       - name: Checkout
         uses: actions/checkout@v5
+
+      - name: Resolve version
+        run: |
+          set -euo pipefail
+          VERSION="$(node -p "require('./MuroCeroExtension/Resources/manifest.json').version")"
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          echo "RELEASE_TAG=v$VERSION" >> "$GITHUB_ENV"
+          echo "Building MuroCero v$VERSION"
 
       - name: Select Xcode
         run: |
@@ -123,11 +130,18 @@ jobs:
         run: |
           set -euo pipefail
           NOTES="RELEASE-$RELEASE_TAG.md"
-          EXTRA=()
-          if [ -f "$NOTES" ]; then
-            EXTRA+=(--notes-file "$NOTES")
-          fi
-          if ! gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+          if gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            # Only a tag push may replace the assets of an existing release;
+            # ordinary pushes to main leave a published release untouched.
+            if [ "${{ github.ref_type }}" != "tag" ]; then
+              echo "Release $RELEASE_TAG already exists; skipping publish."
+              exit 0
+            fi
+          else
+            EXTRA=()
+            if [ -f "$NOTES" ]; then
+              EXTRA+=(--notes-file "$NOTES")
+            fi
             gh release create "$RELEASE_TAG" \
               --title "MuroCero $VERSION" \
               "${EXTRA[@]}" \
