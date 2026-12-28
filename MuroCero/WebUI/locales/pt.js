@@ -241,5 +241,29 @@
   "toast.codeUnlocked": "Código aceite. O Plus está ativo.",
   "toast.codeInvalid": "Esse código não é válido. Verifique-o e tente novamente.",
   "toast.codeEmpty": "Escreva primeiro um código.",
-  "toast.safariError": "Não foi possível abrir as Definições do Safari. Abra Safari → Definições → Extensões."
+  "toast.safariError": "Não foi possível abrir as Definições do Safari. Abra Safari → Definições → Extensões.",
+
+  "set.viewMode": "Modo de vista",
+  "set.viewModeSub": "Como os sites aparecem neste dispositivo",
+  "set.viewAuto": "Auto",
+  "set.viewMobile": "Móvel",
+  "set.viewDesktop": "Computador",
+  "set.reloadFilters": "Reiniciar filtros",
+  "set.reloadFiltersSub": "Volta às listas recomendadas e recarrega as regras",
+  "set.reloadingFilters": "A reiniciar…",
+
+  "qa.eyebrow": "Ações rápidas",
+  "qa.enable": "Ativar filtros",
+  "qa.enableSub": "Anúncios, rastreadores, social e incômodos",
+  "qa.disable": "Pausar filtros",
+  "qa.disableSub": "Desliga o bloqueio por completo",
+  "qa.restart": "Reiniciar filtros",
+  "qa.restartSub": "Listas recomendadas e regras recarregadas",
+
+  "plus.soon": "Em breve",
+  "plus.closedNote": "A compra está fechada: ainda não há conta de cobrança. Entretanto podes ativar o Plus grátis com um código de criador.",
+
+  "toast.filtersReloaded": "Filtros reiniciados: regras recomendadas recarregadas.",
+  "toast.filtersOn": "Filtros ativados.",
+  "toast.filtersOff": "Filtros em pausa. Ativa-os quando quiseres."
 };

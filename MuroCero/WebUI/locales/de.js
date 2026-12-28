@@ -241,5 +241,29 @@
   "toast.codeUnlocked": "Code akzeptiert. Plus ist aktiv.",
   "toast.codeInvalid": "Dieser Code ist ungültig. Prüfe ihn und versuche es erneut.",
   "toast.codeEmpty": "Gib zuerst einen Code ein.",
-  "toast.safariError": "Die Safari-Einstellungen konnten nicht geöffnet werden. Öffne Safari → Einstellungen → Erweiterungen."
+  "toast.safariError": "Die Safari-Einstellungen konnten nicht geöffnet werden. Öffne Safari → Einstellungen → Erweiterungen.",
+
+  "set.viewMode": "Ansichtsmodus",
+  "set.viewModeSub": "Wie Websites auf diesem Gerät aussehen",
+  "set.viewAuto": "Auto",
+  "set.viewMobile": "Mobil",
+  "set.viewDesktop": "Desktop",
+  "set.reloadFilters": "Filter neu starten",
+  "set.reloadFiltersSub": "Zurück zu den empfohlenen Listen und Regeln neu laden",
+  "set.reloadingFilters": "Neustart…",
+
+  "qa.eyebrow": "Schnellaktionen",
+  "qa.enable": "Filter aktivieren",
+  "qa.enableSub": "Werbung, Tracker, Social und Belästigungen",
+  "qa.disable": "Filter pausieren",
+  "qa.disableSub": "Schaltet das Blockieren komplett aus",
+  "qa.restart": "Filter neu starten",
+  "qa.restartSub": "Empfohlene Listen, Regeln neu geladen",
+
+  "plus.soon": "Bald",
+  "plus.closedNote": "Käufe sind geschlossen: es gibt noch kein Zahlungskonto. Bis dahin kannst du Plus kostenlos mit einem Creator-Code freischalten.",
+
+  "toast.filtersReloaded": "Filter neu gestartet: empfohlene Regeln geladen.",
+  "toast.filtersOn": "Filter aktiviert.",
+  "toast.filtersOff": "Filter pausiert. Jederzeit wieder einschaltbar."
 };

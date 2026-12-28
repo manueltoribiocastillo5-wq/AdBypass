@@ -45,6 +45,7 @@ const DEFAULT_CONFIG = {
   tutorialDone: false,
   plusActive: false,
   plusUnlocked: false,
+  viewMode: "auto",
 };
 
 let cachedConfig = null;
@@ -67,6 +68,7 @@ function normaliseConfig(raw) {
   config.plusActive = config.plusActive === true || config.plusUnlocked;
   // The advanced bypass is a Plus extra. Free keeps the complete basic bypass.
   config.bypassAdvanced = config.plusActive && config.bypassAdvanced !== false;
+  config.viewMode = config.viewMode === "mobile" || config.viewMode === "desktop" ? config.viewMode : "auto";
   return config;
 }
 
@@ -78,6 +80,7 @@ function publicConfig(config) {
     restoreScroll: config.restoreScroll,
     countCleaned: config.countCleaned,
     plusActive: config.plusActive,
+    viewMode: config.viewMode,
   };
 }
 
@@ -333,8 +336,11 @@ async function recordTelemetry(telemetry) {
 }
 
 async function getConfigForContent(hostname) {
-  // Force a fresh read so a change made in the app applies on the next load.
-  const config = await refreshConfig({ force: true });
+  // Re-read often enough that a change made in the app applies on the next
+  // page load, but skip the native round-trip when the settings are still
+  // fresh: this runs on every page load and must stay cheap.
+  const force = !cachedConfig || Date.now() - configFetchedAt > 15_000;
+  const config = await refreshConfig({ force });
   return {
     ok: true,
     config: publicConfig(config),

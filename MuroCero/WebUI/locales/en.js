@@ -241,6 +241,30 @@
   "toast.codeUnlocked": "Code accepted. Plus is on.",
   "toast.codeInvalid": "That code is not valid. Check it and try again.",
   "toast.codeEmpty": "Enter a code first.",
-  "toast.safariError": "Could not open Safari Settings. Open Safari → Settings → Extensions."
+  "toast.safariError": "Could not open Safari Settings. Open Safari → Settings → Extensions.",
+
+  "set.viewMode": "View mode",
+  "set.viewModeSub": "How websites look on this device",
+  "set.viewAuto": "Auto",
+  "set.viewMobile": "Mobile",
+  "set.viewDesktop": "Desktop",
+  "set.reloadFilters": "Restart filters",
+  "set.reloadFiltersSub": "Back to the recommended lists and reloads the rules",
+  "set.reloadingFilters": "Restarting…",
+
+  "qa.eyebrow": "Quick actions",
+  "qa.enable": "Enable filters",
+  "qa.enableSub": "Ads, trackers, social and annoyances",
+  "qa.disable": "Pause filters",
+  "qa.disableSub": "Turns blocking off entirely",
+  "qa.restart": "Restart filters",
+  "qa.restartSub": "Recommended lists, rules reloaded",
+
+  "plus.soon": "Coming soon",
+  "plus.closedNote": "Purchases are closed: there is no payment account yet. Meanwhile you can unlock Plus for free with a creator code.",
+
+  "toast.filtersReloaded": "Filters restarted: recommended rules reloaded.",
+  "toast.filtersOn": "Filters enabled.",
+  "toast.filtersOff": "Filters paused. Turn them back on anytime."
 
 };

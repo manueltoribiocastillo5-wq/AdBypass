@@ -1,12 +1,12 @@
 {
-  "version": "1.0.0",
+  "version": "2.0.0",
   "maxRulesPerFile": 50000,
   "categories": {
     "ads": {
       "free": true,
-      "rules": 57387,
+      "rules": 57146,
       "cosmetic": 8500,
-      "total": 65887,
+      "total": 65646,
       "chunks": [
         {
           "id": "ads_1",
@@ -16,7 +16,7 @@
         {
           "id": "ads_2",
           "path": "rules/ads_2.json",
-          "rules": 7387
+          "rules": 7146
         }
       ]
     },
@@ -53,14 +53,14 @@
     },
     "annoyances": {
       "free": true,
-      "rules": 2392,
+      "rules": 2349,
       "cosmetic": 8500,
-      "total": 10892,
+      "total": 10849,
       "chunks": [
         {
           "id": "annoyances_1",
           "path": "rules/annoyances_1.json",
-          "rules": 2392
+          "rules": 2349
         }
       ]
     },
@@ -79,11 +79,11 @@
     }
   },
   "totals": {
-    "network": 114127,
+    "network": 113843,
     "cosmetic": 17057,
-    "free": 130814,
+    "free": 130530,
     "plus": 370,
-    "freeNetwork": 113797,
+    "freeNetwork": 113513,
     "plusNetwork": 330
   }
 }

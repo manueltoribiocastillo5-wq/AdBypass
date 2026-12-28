@@ -418,6 +418,11 @@ export function parseNetworkLine(rawLine) {
   }
 
   if (!filterText) return { skipped: "empty-filter" };
+  // Cosmetic filters that slipped past the line detector must never become
+  // network rules (for example wildcard cosmetic domains).
+  if (!isRegex && (filterText.includes("##") || filterText.includes("#@#"))) {
+    return { skipped: "cosmetic-leak" };
+  }
 
   const options = parseOptions(optionString);
   if (options.skip) return { skipped: options.skip };
@@ -595,12 +600,13 @@ export function parseFilterList(text, category = "ads", limits = {}) {
 }
 
 function isCosmeticLine(line) {
-  // Domain part cannot contain `/`, `*`, or start with `|` (network filters),
-  // and cosmetic separators only appear after an optional domain list.
+  // Domain part cannot contain `/` or start with `|`/`@` (network filters).
+  // Wildcards such as `www.google.*##...` are valid cosmetic domains; the
+  // domain parser will skip them when they cannot be expressed as a domain.
   const at = line.search(/#(?:@?#|\?#|\$?#)/);
   if (at < 0) return false;
   const domainPart = line.slice(0, at);
-  if (domainPart.includes("/") || domainPart.includes("*")) return false;
+  if (domainPart.startsWith("|") || domainPart.startsWith("@") || domainPart.includes("/")) return false;
   return true;
 }
 
@@ -715,14 +721,20 @@ export function chunkRules(rules, size = MAX_RULES_PER_FILE) {
   return chunks;
 }
 
-/** Convert generic rule templates into numbered ruleset chunks. */
-export function numberRulesetChunks(category, rules, maxPerFile = MAX_RULES_PER_FILE) {
+/** Convert generic rule templates into numbered ruleset chunks.
+ *
+ * Safari/WebKit expects declarativeNetRequest rule ids to be unique across the
+ * whole extension, not just inside each file. A split list therefore keeps
+ * counting ids in the next chunk (50000, 50001, ...).
+ */
+export function numberRulesetChunks(category, rules, maxPerFile = MAX_RULES_PER_FILE, startId = 1) {
   const chunks = chunkRules(rules, maxPerFile);
+  let nextId = startId;
   return chunks.map((chunk, index) => ({
     id: `${category}_${index + 1}`,
     path: `rules/${category}_${index + 1}.json`,
-    rules: chunk.map((rule, ruleIndex) => ({
-      id: ruleIndex + 1,
+    rules: chunk.map((rule) => ({
+      id: nextId++,
       priority: rule.priority,
       action: rule.action,
       condition: rule.condition,
@@ -762,7 +774,7 @@ export function build({ root = process.cwd(), quiet = false } = {}) {
   }
 
   const index = {
-    version: "1.0.0",
+    version: "2.0.0",
     maxRulesPerFile: MAX_RULES_PER_FILE,
     categories: {},
     totals: { network: 0, cosmetic: 0, free: 0, plus: 0 },
@@ -772,6 +784,7 @@ export function build({ root = process.cwd(), quiet = false } = {}) {
   const ruleResources = [];
   const allKeys = new Set();
   const reports = [];
+  let nextRuleId = 1;
 
   for (const category of CATEGORIES) {
     const sourcePath = join(sourceDir, `${category.id}.txt`);
@@ -792,7 +805,8 @@ export function build({ root = process.cwd(), quiet = false } = {}) {
       uniqueRules.push(rule);
     }
 
-    const chunks = numberRulesetChunks(category.id, uniqueRules);
+    const chunks = numberRulesetChunks(category.id, uniqueRules, MAX_RULES_PER_FILE, nextRuleId);
+    nextRuleId += uniqueRules.length;
     for (const chunk of chunks) {
       for (const rule of chunk.rules) {
         const problem = validateRule(rule);

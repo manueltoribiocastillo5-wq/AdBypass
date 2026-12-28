@@ -47,9 +47,11 @@
     restoreScroll: true,
     countCleaned: true,
     plusActive: false,
+    viewMode: "auto",
     observedClassChanges: false,
     removeCount: 0,
     removeWindowStartedAt: 0,
+    lastWallAt: 0,
   };
 
   const BRIDGE_SOURCE = "murocero-bridge";
@@ -122,6 +124,12 @@
     "isAdBlockActive",
     "AdBlockingDetected",
     "adblockingDetected",
+    "isAdBlockDetected",
+    "adBlockIsDetected",
+    "adblockDetectedFlag",
+    "AdBlockDetectedFlag",
+    "detectAdBlock",
+    "adblockDetectedResult",
   ];
 
   const DECOY_TRUE = [
@@ -137,23 +145,48 @@
     "adsLoaded",
   ];
 
-  function makeFakeDetector() {
-    const detector = function muroceroDetector() {
-      return false;
-    };
+  function makeFakeDetector(globalName) {
+    // Pages fingerprint detectors by `Function.prototype.name`; each decoy gets
+    // the name the real library would use, so `name` checks cannot tell.
     const noop = function noop() {};
+    // Works both as `FuckAdBlock(...)` and `new FuckAdBlock(...)`.
+    let detector;
     try {
-      Object.defineProperties(detector, {
-        detected: { get: () => false, enumerable: true },
-        isDetected: { get: () => false, enumerable: true },
-        adBlockDetected: { get: () => false, enumerable: true },
-        _options: { value: {}, enumerable: false },
-      });
+      detector = new Function(
+        `return function ${/^[A-Za-z_$][\w$]*$/.test(globalName) ? globalName : "BlockAdBlock"}() {};`,
+      )();
     } catch (_error) {
-      // Non-fatal: callable detector is still enough for most pages.
+      detector = function muroceroDetector() {};
     }
-    detector.onDetected = noop;
-    detector.onNotDetected = (callback) => {
+    const decorate = (target) => {
+      if (!target || typeof target !== "object") return target;
+      try {
+        Object.defineProperties(target, {
+          detected: { get: () => false, enumerable: true, configurable: true },
+          isDetected: { get: () => false, enumerable: true, configurable: true },
+          adBlockDetected: { get: () => false, enumerable: true, configurable: true },
+          _options: { value: {}, enumerable: false, configurable: true },
+          check: { value: () => false, enumerable: false, configurable: true },
+          onDetected: { value: noop, enumerable: false, configurable: true },
+          on: { value: noop, enumerable: false, configurable: true },
+          off: { value: noop, enumerable: false, configurable: true },
+          emitEvent: { value: noop, enumerable: false, configurable: true },
+          clearEvent: { value: noop, enumerable: false, configurable: true },
+          setOption: {
+            value: function setOption() {
+              return target;
+            },
+            enumerable: false,
+            configurable: true,
+          },
+          options: { value: {}, enumerable: false, configurable: true },
+        });
+      } catch (_error) {
+        // Non-fatal: callable detector is still enough for most pages.
+      }
+      return target;
+    };
+    detector.prototype.onNotDetected = function onNotDetected(callback) {
       if (typeof callback === "function") {
         try {
           callback();
@@ -161,14 +194,24 @@
           // Page callback errors must not break the page.
         }
       }
+      return this;
     };
-    detector.on = noop;
-    detector.off = noop;
-    detector.emitEvent = noop;
-    detector.clearEvent = noop;
-    detector.setOption = noop;
-    detector.options = {};
-    return detector;
+    decorate(detector);
+    decorate(detector.prototype);
+    const originalDetector = detector;
+    const wrapper = disguise(function Detected() {
+      const instance = new.target ? this : {};
+      decorate(instance);
+      return instance;
+    }, originalDetector);
+    try {
+      native.defineProperty(wrapper, "name", { value: detector.name, configurable: true });
+    } catch (_error) {
+      // Non-fatal.
+    }
+    wrapper.prototype = detector.prototype;
+    decorate(wrapper);
+    return wrapper;
   }
 
   function installDecoy(name, value, configurable) {
@@ -193,9 +236,119 @@
 
   for (const name of DECOY_FALSE) installDecoy(name, false, true);
   for (const name of DECOY_TRUE) installDecoy(name, true, true);
-  for (const name of ["blockAdBlock", "fuckAdBlock", "FuckAdBlock", "BlockAdBlock"]) {
-    installDecoy(name, makeFakeDetector(), true);
+  for (const name of ["blockAdBlock", "fuckAdBlock", "FuckAdBlock", "BlockAdBlock", "adBlockDetector", "AdBlockDetector"]) {
+    installDecoy(name, makeFakeDetector(name), true);
   }
+
+  // adsbygoogle is the most common ad slot loader. Keep a working stub so
+  // pages that check `window.adsbygoogle` do not conclude it was blocked.
+  try {
+    const adsbygoogleStub = {
+      loaded: true,
+      requestNonPersonalizedAds: 0,
+      push: function push() {
+        return 1;
+      },
+    };
+    native.defineProperty(window, "adsbygoogle", {
+      get() {
+        return state.bypassEnabled ? adsbygoogleStub : undefined;
+      },
+      set(value) {
+        if (value && typeof value === "object" && typeof value.push === "function") {
+          try {
+            adsbygoogleStub.push = value.push.bind(value);
+          } catch (_error) {
+            // Keep the safe stub.
+          }
+        }
+      },
+      enumerable: false,
+      configurable: true,
+    });
+  } catch (_error) {
+    // Non-fatal.
+  }
+
+  // Fake ad/detector scripts answer 200 with an empty body. Real ad hosts stay
+  // blocked by the network rules.
+  const FAKE_SCRIPT_RE =
+    /(adsbygoogle(\.min)?\.js|pagead2\.googlesyndication\.com\/pagead\/js|securepubads\.g\.doubleclick\.net\/tag\/js\/gpt|blockadblock|fuckadblock|adblock-?detector|detectadblock|adblockdetect|ad-?block-?detect\.js)/i;
+
+  function isFakeScriptUrl(url) {
+    return FAKE_SCRIPT_RE.test(String(url || ""));
+  }
+
+  try {
+    const originalFetch = window.fetch;
+    if (typeof originalFetch === "function") {
+      window.fetch = disguise(function fetch(input, init) {
+        const url = typeof input === "string" ? input : input && input.url ? input.url : "";
+        if (state.bypassEnabled && isFakeScriptUrl(url)) {
+          const body = "";
+          if (typeof window.Response === "function") {
+            return Promise.resolve(new window.Response(body, { status: 200, headers: { "Content-Type": "application/javascript" } }));
+          }
+          return Promise.resolve({ ok: true, status: 200, text: () => Promise.resolve(body) });
+        }
+        return originalFetch.call(window, input, init);
+      }, originalFetch);
+    }
+  } catch (_error) {
+    // Non-fatal.
+  }
+
+  try {
+    const XHR = window.XMLHttpRequest;
+    if (XHR && XHR.prototype && typeof XHR.prototype.open === "function" && typeof XHR.prototype.send === "function") {
+      const originalXhrOpen = XHR.prototype.open;
+      const originalXhrSend = XHR.prototype.send;
+      XHR.prototype.open = disguise(function open(method, url) {
+        this.__muroceroFake = state.bypassEnabled && isFakeScriptUrl(url);
+        return originalXhrOpen.apply(this, arguments);
+      }, originalXhrOpen);
+      XHR.prototype.send = disguise(function send() {
+        if (!this.__muroceroFake) return originalXhrSend.apply(this, arguments);
+        const xhr = this;
+        try {
+          Object.defineProperty(xhr, "readyState", { value: 4, configurable: true });
+          Object.defineProperty(xhr, "status", { value: 200, configurable: true });
+          Object.defineProperty(xhr, "responseText", { value: "", configurable: true });
+          Object.defineProperty(xhr, "response", { value: "", configurable: true });
+        } catch (_error) {
+          // If the host object is locked, still avoid the network request.
+        }
+        native.setTimeout(() => {
+          try {
+            xhr.dispatchEvent(new Event("readystatechange"));
+            xhr.dispatchEvent(new Event("load"));
+            xhr.dispatchEvent(new Event("loadend"));
+          } catch (_error) {
+            // Non-fatal.
+          }
+        }, 0);
+      }, originalXhrSend);
+    }
+  } catch (_error) {
+    // Non-fatal.
+  }
+
+  // Swallow the error event when a fake detector <script> fails to load, so the
+  // page does not treat it as proof of an ad blocker.
+  window.addEventListener(
+    "error",
+    (event) => {
+      if (!state.bypassEnabled) return;
+      const target = event.target;
+      if (target && target.tagName === "SCRIPT") {
+        const src = target.src || target.getAttribute?.("src") || "";
+        if (isFakeScriptUrl(src)) event.stopImmediatePropagation();
+      } else if (event.filename && isFakeScriptUrl(event.filename)) {
+        event.stopImmediatePropagation();
+      }
+    },
+    true,
+  );
 
   // ---------------------------------------------------------------------------
   // 2. Advanced bait measurement patches (Plus)
@@ -385,6 +538,9 @@
     "\\b(blocco annunci|adblock|ad blocker)\\b[^.!?\\n]{0,50}\\b(rilevato|attivo|installato)\\b",
     // Catalan
     "\\b(desactiva|desactivar|treu|elimina)\\b[^.!?\\n]{0,60}\\b(bloquejador|adblock|extensi[oó])\\b",
+    // Generic whitelist and support requests in any language
+    "\\b(whitelist|allow-?list)\\b[^.!?\\n]{0,50}\\b(this (site|website|domain)|este sitio|nuestro sitio)\\b",
+    "\\b(anuncios?|publicidad|ads?)\\b[^.!?\\n]{0,40}\\b(est[aá]n? bloquead[oa]s?|han sido bloqueados)\\b",
   ];
   const WALL_TEXT_RE = new RegExp(WALL_TEXT_SOURCES.join("|"), "i");
 
@@ -408,6 +564,12 @@
     '[class*="adblock-modal" i]',
     '[class*="adblock-overlay" i]',
     '[class*="adblock-popup" i]',
+    '[id*="adblock-detect" i]',
+    '[class*="adblock-detect" i]',
+    '[id*="detect-adblock" i]',
+    '[class*="detect-adblock" i]',
+    '[id*="detectadblock" i]',
+    '[class*="detectadblock" i]',
     "[data-adblock]",
     "[data-adblock-detected]",
   ].join(",");
@@ -574,6 +736,65 @@
     return changed;
   }
 
+  function isDarkBackdrop(element) {
+    if (!element || element.nodeType !== 1) return false;
+    if (element === document.body || element === document.documentElement) return false;
+    if (element === document.querySelector("#murocero-root")) return false;
+    try {
+      const style = native.getComputedStyle(element);
+      if (style.position !== "fixed" && style.position !== "sticky") return false;
+      // A backdrop covers most of the viewport, carries no real content and is
+      // dark or dimmed (or explicitly named like one).
+      const rect = element.getBoundingClientRect();
+      const wide = rect.width >= window.innerWidth * 0.75 && rect.height >= window.innerHeight * 0.6;
+      if (!wide) return false;
+      const text = safeText(element, 80);
+      if (text.length > 0) return false;
+      const name = classAndId(element);
+      const named = /backdrop|scrim|dim|shade|overlay|mask|mascara|oscuro|dark/i.test(name);
+      const background = String(style.backgroundColor || "");
+      const match = background.match(/rgba?\(\s*(\d+)[,\s]+(\d+)[,\s]+(\d+)(?:[,\s/]+([\d.]+))?/i);
+      let dark = false;
+      if (match) {
+        const alpha = match[4] === undefined ? 1 : Number(match[4]);
+        const brightness = Math.max(Number(match[1]), Number(match[2]), Number(match[3]));
+        dark = brightness < 90 && (alpha < 0.98 || named);
+      }
+      const backdropFilter = String(style.backdropFilter || style.webkitBackdropFilter || "");
+      return dark || (named && (background !== "rgba(0, 0, 0, 0)" || backdropFilter !== ""));
+    } catch (_error) {
+      return false;
+    }
+  }
+
+  function cleanupBackdrops() {
+    if (!state.bypassEnabled || !state.removeModals) return;
+    if (!state.lastWallAt || Date.now() - state.lastWallAt > 5000) return;
+    let removed = 0;
+    try {
+      const candidates = document.querySelectorAll('div,section,aside,span');
+      const limit = Math.min(candidates.length, 1500);
+      for (let index = 0; index < limit && removed < 6; index += 1) {
+        const element = candidates[index];
+        if (!element || !element.isConnected) continue;
+        if (!isDarkBackdrop(element)) continue;
+        try {
+          element.remove();
+          removed += 1;
+        } catch (_error) {
+          element.style.setProperty("display", "none", "important");
+          removed += 1;
+        }
+      }
+    } catch (_error) {
+      // Non-fatal.
+    }
+    if (removed) {
+      postTelemetry("wallsRemoved");
+      if (state.restoreScroll) restorePageScroll();
+    }
+  }
+
   function removeWall(element) {
     if (!state.bypassEnabled || !state.removeModals) return false;
     const target = findRemovalTarget(element);
@@ -599,7 +820,9 @@
       }
     }
 
+    state.lastWallAt = Date.now();
     postTelemetry("wallsRemoved");
+    cleanupBackdrops();
     if (state.restoreScroll) restorePageScroll();
     return true;
   }
@@ -663,6 +886,7 @@
       if (!text || !WALL_TEXT_RE.test(text)) continue;
       if (isOverlayLike(element)) removeWall(element);
     }
+    cleanupBackdrops();
   }
 
   function scanRoot(root) {
@@ -784,7 +1008,10 @@
   function scheduleFullScan(delay) {
     const timer = native.setTimeout(() => {
       fullScanTimers.delete(timer);
-      if (state.bypassEnabled && state.removeModals) scanRoot(document.documentElement);
+      if (state.bypassEnabled && state.removeModals) {
+        scanRoot(document.documentElement);
+        cleanupBackdrops();
+      }
     }, delay);
     fullScanTimers.add(timer);
   }
@@ -792,6 +1019,7 @@
   function onReady() {
     startObserver();
     scanRoot(document.documentElement);
+    applyViewMode(state.viewMode);
     // Walls sometimes appear after images or async scripts finish.
     scheduleFullScan(900);
     scheduleFullScan(2_600);
@@ -811,7 +1039,38 @@
   if (document.documentElement) startObserver();
 
   // ---------------------------------------------------------------------------
-  // 5. Configuration from the bridge
+  // 5. View mode (fixes the accidental "computer mode" on iPhone)
+  // ---------------------------------------------------------------------------
+
+  let appliedViewMode = "";
+
+  function applyViewMode(mode) {
+    if (mode !== "mobile" && mode !== "desktop") return;
+    if (appliedViewMode === mode) return;
+    const head = document.head;
+    if (!head) return; // No head yet: retried from onReady or the next config.
+    let meta = null;
+    try {
+      for (const candidate of document.getElementsByTagName("meta")) {
+        if ((candidate.getAttribute?.("name") || "").toLowerCase() === "viewport") {
+          meta = candidate;
+          break;
+        }
+      }
+      if (!meta) {
+        meta = document.createElement("meta");
+        meta.setAttribute("name", "viewport");
+        head.appendChild(meta);
+      }
+      meta.setAttribute("content", mode === "mobile" ? "width=device-width, initial-scale=1" : "width=1024");
+      appliedViewMode = mode;
+    } catch (_error) {
+      // Viewport is cosmetic; never break the page over it.
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // 6. Configuration from the bridge
   // ---------------------------------------------------------------------------
 
   window.addEventListener("message", (event) => {
@@ -825,6 +1084,8 @@
     state.removeModals = incoming.removeModals !== false;
     state.restoreScroll = incoming.restoreScroll !== false;
     state.countCleaned = incoming.countCleaned !== false;
+    state.viewMode = incoming.viewMode === "mobile" || incoming.viewMode === "desktop" ? incoming.viewMode : "auto";
+    applyViewMode(state.viewMode);
 
     const isAdvanced = state.bypassAdvanced && state.plusActive;
 

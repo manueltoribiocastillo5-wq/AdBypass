@@ -151,7 +151,7 @@ test("chunkRules splits lists at 50,000 rules", () => {
   assert.deepEqual(chunkRules([], 10), []);
 });
 
-test("numberRulesetChunks resets ids per file and keeps the category prefix", () => {
+test("numberRulesetChunks keeps ids unique across split files and the category prefix", () => {
   const source = Array.from({ length: 5 }, (_, index) => ({
     priority: 1,
     action: { type: "block" },
@@ -161,8 +161,11 @@ test("numberRulesetChunks resets ids per file and keeps the category prefix", ()
   assert.deepEqual(numbered.map((chunk) => chunk.id), ["ads_1", "ads_2", "ads_3"]);
   assert.deepEqual(numbered.map((chunk) => chunk.path), ["rules/ads_1.json", "rules/ads_2.json", "rules/ads_3.json"]);
   assert.deepEqual(numbered.map((chunk) => chunk.rules.length), [2, 2, 1]);
-  assert.deepEqual(numbered[2].rules.map((rule) => rule.id), [1]);
+  assert.deepEqual(numbered[2].rules.map((rule) => rule.id), [5]);
   assert.equal(numbered[0].rules[1].id, 2);
+  const continued = numberRulesetChunks("trackers", source, 2, 6);
+  assert.deepEqual(continued[0].rules.map((rule) => rule.id), [6, 7]);
+  assert.deepEqual(continued.flatMap((chunk) => chunk.rules.map((rule) => rule.id)), [6, 7, 8, 9, 10]);
 });
 
 test("validateRule rejects conditions WebKit does not accept", () => {

@@ -65,13 +65,15 @@ test("manifest is a Safari-compatible MV3 web extension", () => {
 test("generated rulesets respect the 50k limit, unique ids and WebKit schema", () => {
   const manifest = readJson(ext("manifest.json"));
   const resources = manifest.declarative_net_request.rule_resources;
-  assert.ok(resources.length >= 7, "expected the five rule categories to be present");
+  assert.ok(resources.length >= 6, "expected the rule categories and Plus to be present");
   assert.equal(new Set(resources.map((resource) => resource.id)).size, resources.length);
 
   const index = readJson(ext("generated", "rules-index.json"));
   let networkTotal = 0;
   let freeNetwork = 0;
   let plusNetwork = 0;
+  // WebKit wants rule ids unique across every ruleset of the extension.
+  let expectedRuleId = 1;
 
   for (const resource of resources) {
     const path = ext(resource.path);
@@ -82,7 +84,8 @@ test("generated rulesets respect the 50k limit, unique ids and WebKit schema", (
     assert.ok(rules.length <= MAX_RULES_PER_FILE, `${resource.path} exceeds the 50k limit`);
     const ids = new Set();
     for (const [position, rule] of rules.entries()) {
-      assert.equal(rule.id, position + 1, `${resource.path} rule #${position + 1} is not sequential`);
+      assert.equal(rule.id, expectedRuleId, `${resource.path} rule #${position + 1} must continue the global id sequence`);
+      expectedRuleId += 1;
       ids.add(rule.id);
       const problem = validateRule(rule);
       assert.equal(problem, null, `${resource.path} #${rule.id}: ${problem}`);
@@ -290,7 +293,9 @@ test("native bridge and extension share the same ids and keys", () => {
     assert.ok(handler.includes(`"${message}"`), `handler missing ${message}`);
   }
   const app = readFileSync(web("app.js"), "utf8");
-  for (const action of ["getState", "saveSettings", "openSafariSettings", "purchasePlus", "restorePurchases"]) {
+  // v2.0.0 closed Plus purchases: the UI no longer calls purchasePlus or
+  // restorePurchases, only the three actions that remain in use.
+  for (const action of ["getState", "saveSettings", "openSafariSettings"]) {
     assert.ok(app.includes(`"${action}"`), `app.js missing native action ${action}`);
   }
 });

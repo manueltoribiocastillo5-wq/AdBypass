@@ -6,13 +6,10 @@ function planListItem(text, plus = false) {
 
 function renderPlusSheet() {
   const plus = isPlus();
-  const native = ui.native;
   const rules = activeRuleStats();
   const locale = localeCode();
   const fmt = (value) => formatNumber(value, locale);
-  const hasPrice = native.available && native.productAvailable && native.productPrice;
-  const priceDisplay = hasPrice ? escapeHtml(native.productPrice) : t("plus.planPlusPrice");
-  const buyLabel = hasPrice ? formatTemplate(t("plus.buyWithPrice"), { price: escapeHtml(native.productPrice) }) : t("plus.buy");
+  const priceDisplay = t("plus.soon");
   const plusActive = plus
     ? `<div class="active-banner">
         <span class="active-banner-ic">${icon("check", 18)}</span>
@@ -31,17 +28,15 @@ function renderPlusSheet() {
           </div>
         </div>
         <div class="code-row">
-          <input class="code-input" id="plus-code" type="text" inputmode="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="${escapeHtml(t("plus.codePlaceholder"))}" aria-label="${escapeHtml(t("plus.codeTitle"))}" />
+          <input class="code-input ${ui.codeFeedback?.tone === "error" ? "is-error" : ""}" id="plus-code" type="text" inputmode="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="${escapeHtml(t("plus.codePlaceholder"))}" aria-label="${escapeHtml(t("plus.codeTitle"))}" />
           <button class="btn btn-primary code-apply" type="button" data-action="redeem-code">${icon("check", 16)}<span>${t("plus.codeApply")}</span></button>
         </div>
+        ${ui.codeFeedback ? `<p class="code-feedback ${ui.codeFeedback.tone === "ok" ? "is-ok" : "is-error"}" id="code-feedback" role="status">${escapeHtml(ui.codeFeedback.text)}</p>` : ""}
       </section>`;
 
   const plusCta = plus
     ? `<div class="plan-active"><span class="plan-check is-plus">${icon("check", 13)}</span><span>${t("plus.activeTitle")}</span></div>`
-    : `<button class="btn btn-primary btn-block" type="button" data-action="purchase-plus" ${ui.purchasing ? "disabled" : ""}>
-        ${icon(ui.purchasing ? "refresh" : "sparkles", 17)}<span>${ui.purchasing ? t("plus.buying") : buyLabel}</span>
-      </button>
-      <p class="plan-note">${t("plus.planPlusNote")}</p>`;
+    : `<div class="plan-closed"><span class="plan-closed-ic">${icon("info", 15)}</span><p>${t("plus.closedNote")}</p></div>`;
 
   return `<div class="overlay" data-action="backdrop">
     <div class="sheet plus-sheet" role="dialog" aria-modal="true" aria-labelledby="plus-title">

@@ -65,7 +65,6 @@ function renderSettingsSheet() {
           <span class="tile tile-gold">${icon("crown", 18)}</span>
           <div class="row-copy"><span class="row-title">${t("set.plusActive")} <span class="active-dot"></span></span><span class="row-sub">${t("set.plusActiveSub")}</span></div>
         </div>`,
-        actionRow("refresh", "blue", t("set.restore"), t("set.restoreSub"), "restore-purchases", "", `<span class="row-link">${t("plus.restore")}</span>`),
       ]
     : [
         `<button class="row row-action plus-row" type="button" data-action="open-plus">
@@ -91,30 +90,42 @@ function renderSettingsSheet() {
     toggleRow("layers", "slate", "countCleaned", t("set.countCleaned"), t("set.countCleanedSub")),
   ];
 
+  const viewMode = settings.viewMode || "auto";
+  const viewModeRow = `<div class="row">
+    <span class="tile tile-blue">${icon("devices", 18)}</span>
+    <div class="row-copy"><span class="row-title">${t("set.viewMode")}</span><span class="row-sub">${t("set.viewModeSub")}</span></div>
+    <div class="segmented" role="group" aria-label="${t("set.viewMode")}">
+      ${[["auto", t("set.viewAuto")], ["mobile", t("set.viewMobile")], ["desktop", t("set.viewDesktop")]].map(([value, label]) =>
+        `<button type="button" class="${viewMode === value ? "is-active" : ""}" data-action="set-view-mode" data-mode="${value}" aria-pressed="${viewMode === value}">${label}</button>`
+      ).join("")}
+    </div>
+  </div>`;
+
   const appearanceRows = [
     themeRow,
     languageRow,
+    viewModeRow,
     toggleRow("bolt", "orange", "reduceMotion", t("set.reduceMotion"), t("set.reduceMotionSub")),
   ];
 
   const versionRow = `<div class="row">
     <span class="tile tile-slate">${icon("info", 18)}</span>
     <div class="row-copy"><span class="row-title">${t("set.version")}</span><span class="row-sub">${formatTemplate(t("set.versionSub"), { date: escapeHtml(catalog.builtAt || "—") })}</span></div>
-    <span class="row-value">v${escapeHtml(catalog.version || "1.0.0")}</span>
+    <span class="row-value">v${escapeHtml(catalog.version || "2.0.0")}</span>
   </div>`;
 
   const liveStats = (ui.native && ui.native.stats) || {};
   const liveRules = Number(liveStats.activeTotal) > 0 ? Number(liveStats.activeTotal) : rules.active;
 
+  const reloadLabel = ui.reloadingFilters ? t("set.reloadingFilters") : t("set.reloadFilters");
   const dataRows = [
+    actionRow("refresh", "mint", reloadLabel, t("set.reloadFiltersSub"), "reload-filters", ui.reloadingFilters ? "is-busy" : ""),
     actionRow("trash", "red", t("set.reset"), t("set.resetSub"), "reset-confirm"),
-    `<div class="row">
-      <span class="tile tile-slate">${icon("layers", 18)}</span>
-      <div class="row-copy"><span class="row-title">${t("stats.rules")}</span><span class="row-sub" id="rules-row-sub">${escapeHtml(formatNumber(liveRules, locale))} ${escapeHtml(t("set.rulesOf"))} ${escapeHtml(formatNumber(rules.freeTotal + rules.plusTotal, locale))}</span></div>
-      <span class="row-value" id="rules-row-value">${escapeHtml(formatCompact(liveRules, locale))}</span>
-    </div>`,
     versionRow,
   ];
+  // Keep the live stats helper available for in-place updates without
+  // rendering an internal/debug row in the settings sheet.
+  void liveRules;
 
   return `<div class="overlay" data-action="backdrop">
     <div class="sheet settings-sheet" role="dialog" aria-modal="true" aria-labelledby="set-title">

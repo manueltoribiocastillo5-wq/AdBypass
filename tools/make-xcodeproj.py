@@ -182,7 +182,7 @@ APP_COMMON = """\
 				"CODE_SIGN_ENTITLEMENTS[sdk=iphone*]" = "MuroCero/App/MuroCero-iOS.entitlements";
 				"CODE_SIGN_ENTITLEMENTS[sdk=macosx*]" = "MuroCero/App/MuroCero-macOS.entitlements";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = "MuroCero/Info.plist";
@@ -193,7 +193,7 @@ APP_COMMON = """\
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 15.0;
-				MARKETING_VERSION = 1.0.0;
+				MARKETING_VERSION = 2.0.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.murocero.app;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = auto;
@@ -208,7 +208,7 @@ EXT_COMMON = """\
 				"CODE_SIGN_ENTITLEMENTS[sdk=iphone*]" = "MuroCeroExtension/MuroCeroExtension-iOS.entitlements";
 				"CODE_SIGN_ENTITLEMENTS[sdk=macosx*]" = "MuroCeroExtension/MuroCeroExtension-macOS.entitlements";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = "MuroCeroExtension/Info.plist";
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
@@ -218,7 +218,7 @@ EXT_COMMON = """\
 					"@executable_path/../../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 15.0;
-				MARKETING_VERSION = 1.0.0;
+				MARKETING_VERSION = 2.0.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.murocero.app.extension;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = auto;

@@ -1,0 +1,11 @@
+{
+  "extensionName": {
+    "message": "MuroCero: Werbe- und Mauer-Blocker"
+  },
+  "extensionDescription": {
+    "message": "Blockiert Werbung und Tracker mit nativen Safari-Regeln und entfernt „Deaktiviere deinen Werbeblocker“-Mauern."
+  },
+  "actionTitle": {
+    "message": "MuroCero"
+  }
+}

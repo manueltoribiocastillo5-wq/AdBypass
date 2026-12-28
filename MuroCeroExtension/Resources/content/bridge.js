@@ -97,6 +97,7 @@
         restoreScroll: config.restoreScroll !== false,
         countCleaned: config.countCleaned !== false,
         plusActive: config.plusActive === true,
+        viewMode: config.viewMode === "mobile" || config.viewMode === "desktop" ? config.viewMode : "auto",
       },
     };
     try {

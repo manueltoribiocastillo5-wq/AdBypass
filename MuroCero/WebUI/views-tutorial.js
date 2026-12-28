@@ -12,6 +12,22 @@ function tutorialList(items) {
   return `<ol class="instruction-list">${items.map((item, index) => `<li><span class="step-num">${index + 1}</span><p>${item}</p></li>`).join("")}</ol>`;
 }
 
+/* A tiny replica of Safari's extension settings, shown next to the steps. */
+function tutorialMock() {
+  return `<div class="tut-mock" role="img" aria-label="${escapeHtml(t("tut.mockTitle"))}">
+    <div class="tut-mock-bar"><span></span><span></span><span></span><em>${escapeHtml(t("tut.mockTitle"))}</em></div>
+    <div class="tut-mock-row">
+      <span class="tut-mock-logo">${logoMark(20)}</span>
+      <span class="tut-mock-copy"><strong>${t("tut.mockRow1")}</strong><span>${t("tut.mockRow1Sub")}</span></span>
+      <span class="switch is-on" aria-hidden="true"><span class="switch-knob"></span></span>
+    </div>
+    <div class="tut-mock-row">
+      <span class="tut-mock-copy"><strong>${t("tut.mockRow2")}</strong><span>${t("tut.mockRow2Sub")}</span></span>
+      <span class="tut-mock-value">›</span>
+    </div>
+  </div>`;
+}
+
 function tutorialStepContent(step) {
   const platform = ui.tutorialPlatform === "iOS" ? "iOS" : "macOS";
 
@@ -44,7 +60,6 @@ function tutorialStepContent(step) {
             ${icon(ui.openingSettings ? "refresh" : "external", 18)}<span>${ui.openingSettings ? t("tut.s2Opening") : t("tut.s2Open")}</span>
           </button>
           ${ui.native.available ? "" : `<p class="inline-hint">${icon("info", 15)}<span>${t("tut.s2PreviewHint")}</span></p>`}
-          <p class="callout">${icon("info", 16)}<span>${t("tut.s2DevNote")}</span></p>
         </div>
         ${tutorialMock(2)}
       </div>

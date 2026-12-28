@@ -241,5 +241,29 @@
   "toast.codeUnlocked": "Code accepté. Plus est activé.",
   "toast.codeInvalid": "Ce code n’est pas valide. Vérifiez-le et réessayez.",
   "toast.codeEmpty": "Saisissez d’abord un code.",
-  "toast.safariError": "Impossible d’ouvrir les réglages de Safari. Ouvrez Safari → Réglages → Extensions."
+  "toast.safariError": "Impossible d’ouvrir les réglages de Safari. Ouvrez Safari → Réglages → Extensions.",
+
+  "set.viewMode": "Mode d’affichage",
+  "set.viewModeSub": "Comment les sites s’affichent sur cet appareil",
+  "set.viewAuto": "Auto",
+  "set.viewMobile": "Mobile",
+  "set.viewDesktop": "Ordinateur",
+  "set.reloadFilters": "Redémarrer les filtres",
+  "set.reloadFiltersSub": "Revient aux listes recommandées et recharge les règles",
+  "set.reloadingFilters": "Redémarrage…",
+
+  "qa.eyebrow": "Actions rapides",
+  "qa.enable": "Activer les filtres",
+  "qa.enableSub": "Pub, traqueurs, réseaux sociaux et nuisances",
+  "qa.disable": "Mettre en pause",
+  "qa.disableSub": "Coupe complètement le blocage",
+  "qa.restart": "Redémarrer les filtres",
+  "qa.restartSub": "Listes recommandées, règles rechargées",
+
+  "plus.soon": "Bientôt",
+  "plus.closedNote": "L’achat est fermé : il n’y a pas encore de compte de paiement. En attendant, tu peux activer Plus gratuitement avec un code créateur.",
+
+  "toast.filtersReloaded": "Filtres redémarrés : règles recommandées rechargées.",
+  "toast.filtersOn": "Filtres activés.",
+  "toast.filtersOff": "Filtres en pause. Réactive-les quand tu veux."
 };
