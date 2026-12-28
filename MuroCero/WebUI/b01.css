@@ -1,0 +1,91 @@
+/* MuroCero — base theme and home screen (Apple-inspired, no external assets). */
+
+:root {
+  color-scheme: light;
+  --bg: #f5f5f7;
+  --bg-elev: #ffffff;
+  --text: #1d1d1f;
+  --muted: #6e6e73;
+  --muted-2: #86868b;
+  --line: rgba(0, 0, 0, 0.08);
+  --line-strong: rgba(0, 0, 0, 0.14);
+  --card: #ffffff;
+  --card-soft: rgba(255, 255, 255, 0.78);
+  --field: #f5f5f7;
+  --topbar: rgba(245, 245, 247, 0.72);
+  --sheet-bg: #f5f5f7;
+  --accent: #0071e3;
+  --accent-strong: #0062c4;
+  --accent-soft: rgba(10, 132, 255, 0.1);
+  --green: #34c759;
+  --green-soft: rgba(52, 199, 89, 0.13);
+  --amber: #ff9f0a;
+  --red: #ff3b30;
+  --red-soft: rgba(255, 59, 48, 0.1);
+  --violet: #5e5ce6;
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.04), 0 14px 34px rgba(0, 0, 0, 0.06);
+  --shadow-soft: 0 8px 24px rgba(15, 23, 42, 0.08);
+  --overlay: rgba(15, 23, 42, 0.42);
+  --toast-bg: #1d1d1f;
+  --toast-text: #ffffff;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #000000;
+    --bg-elev: #111113;
+    --text: #f5f5f7;
+    --muted: #a1a1a6;
+    --muted-2: #8e8e93;
+    --line: rgba(255, 255, 255, 0.1);
+    --line-strong: rgba(255, 255, 255, 0.17);
+    --card: #1c1c1e;
+    --card-soft: rgba(28, 28, 30, 0.76);
+    --field: #2c2c2e;
+    --topbar: rgba(0, 0, 0, 0.68);
+    --sheet-bg: #111113;
+    --accent: #0a84ff;
+    --accent-strong: #409cff;
+    --accent-soft: rgba(10, 132, 255, 0.18);
+    --green: #30d158;
+    --green-soft: rgba(48, 209, 88, 0.16);
+    --amber: #ff9f0a;
+    --red: #ff453a;
+    --red-soft: rgba(255, 69, 58, 0.16);
+    --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.4), 0 14px 34px rgba(0, 0, 0, 0.35);
+    --shadow-soft: 0 8px 24px rgba(0, 0, 0, 0.4);
+    --overlay: rgba(0, 0, 0, 0.62);
+    --toast-bg: #f5f5f7;
+    --toast-text: #1d1d1f;
+  }
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #000000;
+  --bg-elev: #111113;
+  --text: #f5f5f7;
+  --muted: #a1a1a6;
+  --muted-2: #8e8e93;
+  --line: rgba(255, 255, 255, 0.1);
+  --line-strong: rgba(255, 255, 255, 0.17);
+  --card: #1c1c1e;
+  --card-soft: rgba(28, 28, 30, 0.76);
+  --field: #2c2c2e;
+  --topbar: rgba(0, 0, 0, 0.68);
+  --sheet-bg: #111113;
+  --accent: #0a84ff;
+  --accent-strong: #409cff;
+  --accent-soft: rgba(10, 132, 255, 0.18);
+  --green: #30d158;
+  --green-soft: rgba(48, 209, 88, 0.16);
+  --amber: #ff9f0a;
+  --red: #ff453a;
+  --red-soft: rgba(255, 69, 58, 0.16);
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.4), 0 14px 34px rgba(0, 0, 0, 0.35);
+  --shadow-soft: 0 8px 24px rgba(0, 0, 0, 0.4);
+  --overlay: rgba(0, 0, 0, 0.62);
+  --toast-bg: #f5f5f7;
+  --toast-text: #1d1d1f;
+}
