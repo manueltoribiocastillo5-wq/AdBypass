@@ -18,6 +18,7 @@
   const pending = { wallsRemoved: 0, scrollRestored: 0 };
   let flushTimer = null;
   let appliedCss = "";
+  let lastSelectors = [];
 
   function send(message) {
     try {
@@ -50,16 +51,30 @@
     const list = Array.isArray(selectors) ? selectors : [];
     const css = list.length ? `${list.join(",")}{display:none !important;}` : "";
     if (css === appliedCss) return;
+
+    const host = document.head || document.documentElement;
+    if (!host && css) {
+      // Too early: the DOM root does not exist yet. Try again on DOM ready.
+      return;
+    }
     appliedCss = css;
 
-    let style = document.querySelector(`style[${STYLE_ATTR}]`);
-    if (!style) {
-      if (!css) return;
-      style = document.createElement("style");
-      style.setAttribute(STYLE_ATTR, "cosmetic");
-      (document.head || document.documentElement).appendChild(style);
+    try {
+      let style = document.querySelector(`style[${STYLE_ATTR}]`);
+      if (!style) {
+        if (!css) return;
+        style = document.createElement("style");
+        style.setAttribute(STYLE_ATTR, "cosmetic");
+        host.appendChild(style);
+      }
+      style.textContent = css;
+    } catch (_error) {
+      appliedCss = "";
     }
-    style.textContent = css;
+  }
+
+  function reapplyCosmetic() {
+    if (lastSelectors.length) applyCosmetic(lastSelectors);
   }
 
   async function loadConfig() {
@@ -89,7 +104,8 @@
     } catch (_error) {
       // Ignore postMessage failures on detached pages.
     }
-    applyCosmetic(response.cosmetic);
+    lastSelectors = Array.isArray(response.cosmetic) ? response.cosmetic : [];
+    applyCosmetic(lastSelectors);
   }
 
   window.addEventListener(
@@ -108,5 +124,8 @@
 
   // Cosmetic CSS can only be injected once the DOM root exists. At
   // document_start it normally does, but Safari can call us very early.
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", reapplyCosmetic, { once: true });
+  }
   void loadConfig();
 })();

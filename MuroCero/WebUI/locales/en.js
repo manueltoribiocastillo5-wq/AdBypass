@@ -94,7 +94,7 @@
   "tut.s2Ios3": "Tap MuroCero, turn it on and choose “Allow on Every Website”.",
   "tut.s2Open": "Open Safari Settings",
   "tut.s2Opening": "Opening Settings…",
-  "tut.s2DevNote": "MuroCero missing? For local builds, first enable Safari → Settings → Advanced → Show features for web developers.",
+  "tut.s2DevNote": "MuroCero missing? For local builds, turn on Safari → Settings → Advanced → Show features for web developers, then choose Develop → Allow Unsigned Extensions in the menu bar.",
   "tut.s2PreviewHint": "In the app for iPhone, iPad or Mac, this button opens Safari settings directly.",
   "tut.mockTitle": "Safari Settings",
   "tut.mockRow1": "MuroCero",
@@ -147,7 +147,7 @@
   "set.bypass": "Anti-adblock wall bypass",
   "set.bypassSub": "Gets past “turn off your ad blocker”",
   "set.advanced": "Advanced bypass",
-  "set.advancedSub": "Text detection and decoy measurements",
+  "set.advancedSub": "Late walls and measurement decoys",
   "set.advancedSubPlus": "Included in Plus. More detection, without taking anything from Free.",
   "set.locked": "Plus",
   "set.openPlus": "Open Plus",
@@ -178,6 +178,9 @@
   "set.resetSub": "Return to the recommended values",
   "set.version": "Version",
   "set.versionSub": "Rules compiled on {date}",
+  "set.openSafari": "Open Safari Settings",
+  "set.openSafariSub": "Turn on MuroCero and allow every website",
+  "set.rulesOf": "of",
 
   "reset.title": "Reset settings?",
   "reset.text": "Recommended values will be restored. Your language, Plus purchase and counters stay the same.",
@@ -217,6 +220,10 @@
   "plus.restoring": "Restoring…",
   "plus.optionalNote": "Plus is 100% optional. If Free is enough for you, you already have the complete app.",
   "plus.closeCta": "Close",
+  "plus.codeTitle": "Creator code",
+  "plus.codeLead": "If a creator gave you a code, enter it here to turn on Plus for free on this device.",
+  "plus.codePlaceholder": "Enter your code",
+  "plus.codeApply": "Activate",
 
   "toast.previewPurchase": "Purchases are completed in the app for iPhone, iPad or Mac.",
   "toast.productUnavailable": "Plus isn’t available on the App Store yet. Please try again later.",
@@ -231,6 +238,9 @@
   "toast.safariOpened": "We opened Safari Settings. Turn on MuroCero and come back here.",
   "toast.safariFallback": "We opened Settings. Go to Apps → Safari → Extensions → MuroCero.",
   "toast.safariPreview": "In the app for iPhone, iPad or Mac, this button opens Safari settings.",
+  "toast.codeUnlocked": "Code accepted. Plus is on.",
+  "toast.codeInvalid": "That code is not valid. Check it and try again.",
+  "toast.codeEmpty": "Enter a code first.",
   "toast.safariError": "Could not open Safari Settings. Open Safari → Settings → Extensions."
 
 };

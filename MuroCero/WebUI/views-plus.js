@@ -20,6 +20,22 @@ function renderPlusSheet() {
       </div>`
     : "";
 
+  const codeBox = plus
+    ? ""
+    : `<section class="code-card" aria-labelledby="code-title">
+        <div class="code-head">
+          <span class="tile tile-violet">${icon("gift", 18)}</span>
+          <div class="code-copy">
+            <h3 id="code-title">${t("plus.codeTitle")}</h3>
+            <p>${t("plus.codeLead")}</p>
+          </div>
+        </div>
+        <div class="code-row">
+          <input class="code-input" id="plus-code" type="text" inputmode="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="${escapeHtml(t("plus.codePlaceholder"))}" aria-label="${escapeHtml(t("plus.codeTitle"))}" />
+          <button class="btn btn-primary code-apply" type="button" data-action="redeem-code">${icon("check", 16)}<span>${t("plus.codeApply")}</span></button>
+        </div>
+      </section>`;
+
   const plusCta = plus
     ? `<div class="plan-active"><span class="plan-check is-plus">${icon("check", 13)}</span><span>${t("plus.activeTitle")}</span></div>`
     : `<button class="btn btn-primary btn-block" type="button" data-action="purchase-plus" ${ui.purchasing ? "disabled" : ""}>
@@ -70,6 +86,7 @@ function renderPlusSheet() {
             ${plusCta}
           </article>
         </div>
+        ${codeBox}
         <div class="plus-actions">
           <button class="link-btn" type="button" data-action="restore-purchases" ${ui.restoring ? "disabled" : ""}>${icon("refresh", 15)}<span>${ui.restoring ? t("plus.restoring") : t("plus.restore")}</span></button>
           <button class="btn btn-soft" type="button" data-action="close-sheet">${t("plus.closeCta")}</button>

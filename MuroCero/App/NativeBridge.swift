@@ -104,7 +104,12 @@ final class NativeBridge: NSObject, ObservableObject, WKScriptMessageHandler {
             return
         }
 
-        MuroCeroShared.defaults().set(settingsString, forKey: MuroCeroShared.settingsKey)
+        let defaults = MuroCeroShared.defaults()
+        defaults.set(settingsString, forKey: MuroCeroShared.settingsKey)
+        if MuroCeroShared.settingsUnlockPlus(settingsString) {
+            defaults.set(true, forKey: MuroCeroShared.plusKey)
+            store?.unlockSecretPlus()
+        }
         respondWithState(id: id)
     }
 
@@ -201,7 +206,7 @@ final class NativeBridge: NSObject, ObservableObject, WKScriptMessageHandler {
 
     private func statePayload(extensionEnabled: Bool?) -> [String: Any] {
         let defaults = MuroCeroShared.defaults()
-        let isPlus = store?.isPlus ?? defaults.bool(forKey: MuroCeroShared.plusKey)
+        let isPlus = (store?.isPlus ?? defaults.bool(forKey: MuroCeroShared.plusKey)) || MuroCeroShared.hasSecretPlusUnlock(in: defaults)
         let product = store?.product
 
         var payload: [String: Any] = [

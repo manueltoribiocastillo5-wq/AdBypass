@@ -27,8 +27,14 @@ final class StoreKitManager: ObservableObject {
     private var hasLoadedProduct = false
 
     init() {
-        isPlus = MuroCeroShared.defaults().bool(forKey: MuroCeroShared.plusKey)
+        let defaults = MuroCeroShared.defaults()
+        isPlus = defaults.bool(forKey: MuroCeroShared.plusKey) || MuroCeroShared.hasSecretPlusUnlock(in: defaults)
         listenForTransactions()
+    }
+
+    /// Called when the user redeems a creator code in the Plus sheet.
+    func unlockSecretPlus() {
+        setPlus(true)
     }
 
     deinit {
@@ -133,7 +139,9 @@ final class StoreKitManager: ObservableObject {
     }
 
     private func setPlus(_ value: Bool) {
-        isPlus = value
-        MuroCeroShared.defaults().set(value, forKey: MuroCeroShared.plusKey)
+        let defaults = MuroCeroShared.defaults()
+        let active = value || MuroCeroShared.hasSecretPlusUnlock(in: defaults)
+        isPlus = active
+        defaults.set(active, forKey: MuroCeroShared.plusKey)
     }
 }

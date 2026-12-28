@@ -94,7 +94,7 @@
   "tut.s2Ios3": "Toque em MuroCero, ative-o e escolha «Permitir em todos os sites».",
   "tut.s2Open": "Abrir Definições do Safari",
   "tut.s2Opening": "A abrir Definições…",
-  "tut.s2DevNote": "O MuroCero não aparece? Em compilações locais, ative primeiro Safari → Definições → Avançado → Mostrar funcionalidades para programadores web.",
+  "tut.s2DevNote": "O MuroCero não aparece? Em compilações locais, ative Safari → Definições → Avançado → Mostrar funcionalidades para programadores web e, na barra de menus, Develop → Allow Unsigned Extensions.",
   "tut.s2PreviewHint": "Na app para iPhone, iPad ou Mac, este botão abre as definições do Safari diretamente.",
   "tut.mockTitle": "Definições do Safari",
   "tut.mockRow1": "MuroCero",
@@ -147,7 +147,7 @@
   "set.bypass": "Bypass de muros anti-bloqueador",
   "set.bypassSub": "Evita o «desative o seu bloqueador»",
   "set.advanced": "Bypass avançado",
-  "set.advancedSub": "Deteção por texto e armadilhas de medição",
+  "set.advancedSub": "Muros que aparecem tarde e armadilhas de medição",
   "set.advancedSubPlus": "Incluído no Plus. Mais deteção, sem tirar nada ao Grátis.",
   "set.locked": "Plus",
   "set.openPlus": "Abrir Plus",
@@ -178,6 +178,9 @@
   "set.resetSub": "Volta aos valores recomendados",
   "set.version": "Versão",
   "set.versionSub": "Regras compiladas em {date}",
+  "set.openSafari": "Abrir Definições do Safari",
+  "set.openSafariSub": "Ative o MuroCero e permita todos os sites",
+  "set.rulesOf": "de",
 
   "reset.title": "Repor definições?",
   "reset.text": "Os valores recomendados serão restaurados. O idioma, a compra do Plus e os contadores não mudam.",
@@ -217,6 +220,10 @@
   "plus.restoring": "A restaurar…",
   "plus.optionalNote": "O Plus é 100 % opcional. Se o Grátis lhe basta, já tem a app completa.",
   "plus.closeCta": "Fechar",
+  "plus.codeTitle": "Código de criador",
+  "plus.codeLead": "Se um criador lhe deu um código, escreva-o aqui e o Plus fica ativo gratuitamente neste dispositivo.",
+  "plus.codePlaceholder": "Escreva o seu código",
+  "plus.codeApply": "Ativar",
 
   "toast.previewPurchase": "A compra é concluída na app para iPhone, iPad ou Mac.",
   "toast.productUnavailable": "O Plus ainda não está disponível na App Store. Tente mais tarde.",
@@ -231,5 +238,8 @@
   "toast.safariOpened": "Abrimos as Definições do Safari. Ative o MuroCero e volte aqui.",
   "toast.safariFallback": "Abrimos as Definições. Vá a Apps → Safari → Extensões → MuroCero.",
   "toast.safariPreview": "Na app para iPhone, iPad ou Mac, este botão abre as definições do Safari.",
+  "toast.codeUnlocked": "Código aceite. O Plus está ativo.",
+  "toast.codeInvalid": "Esse código não é válido. Verifique-o e tente novamente.",
+  "toast.codeEmpty": "Escreva primeiro um código.",
   "toast.safariError": "Não foi possível abrir as Definições do Safari. Abra Safari → Definições → Extensões."
 };

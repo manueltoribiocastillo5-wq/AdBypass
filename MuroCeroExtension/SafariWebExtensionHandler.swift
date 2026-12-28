@@ -26,13 +26,16 @@ final class SafariWebExtensionHandler: NSObject, NSExtensionRequestHandling {
         case "getConfig":
             return [
                 "ok": true,
-                "plusActive": defaults.bool(forKey: MuroCeroShared.plusKey),
+                "plusActive": defaults.bool(forKey: MuroCeroShared.plusKey) || MuroCeroShared.hasSecretPlusUnlock(in: defaults),
                 "settings": defaults.string(forKey: MuroCeroShared.settingsKey) ?? "",
             ]
 
         case "saveSettings":
             if let settings = validJSONString(message["settings"], limit: 200_000) {
                 defaults.set(settings, forKey: MuroCeroShared.settingsKey)
+                if MuroCeroShared.settingsUnlockPlus(settings) {
+                    defaults.set(true, forKey: MuroCeroShared.plusKey)
+                }
                 return ["ok": true]
             }
             return ["ok": false, "error": "invalid-settings"]

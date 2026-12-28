@@ -14,4 +14,18 @@ enum MuroCeroShared {
     static func defaults() -> UserDefaults {
         UserDefaults(suiteName: appGroupID) ?? .standard
     }
+
+    /// True when the stored settings carry a redeemed creator code.
+    static func settingsUnlockPlus(_ text: String?) -> Bool {
+        guard let text,
+              let data = text.data(using: .utf8),
+              let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+            return false
+        }
+        return object["plusUnlocked"] as? Bool == true
+    }
+
+    static func hasSecretPlusUnlock(in defaults: UserDefaults = MuroCeroShared.defaults()) -> Bool {
+        settingsUnlockPlus(defaults.string(forKey: settingsKey))
+    }
 }

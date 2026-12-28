@@ -570,17 +570,24 @@
     }
   }
 
+  // Text-based wall detection is part of the free bypass: it only removes
+  // overlay-like elements whose text explicitly asks to disable an ad blocker.
   function scanTextWalls(root) {
-    if (!state.bypassEnabled || !state.removeModals || !state.bypassAdvanced || !state.plusActive) return;
-    let nodes;
+    if (!state.bypassEnabled || !state.removeModals) return;
+    const nodes = [];
     try {
-      nodes = root.querySelectorAll(OVERLAY_SELECTOR);
+      if (root.matches && root.matches(OVERLAY_SELECTOR)) nodes.push(root);
     } catch (_error) {
-      return;
+      // Ignore selector errors on exotic element types.
     }
-    const limit = Math.min(nodes.length, 120);
-    for (let index = 0; index < limit; index += 1) {
-      const element = nodes[index];
+    try {
+      const found = root.querySelectorAll(OVERLAY_SELECTOR);
+      const limit = Math.min(found.length, 120 - nodes.length);
+      for (let index = 0; index < limit; index += 1) nodes.push(found[index]);
+    } catch (_error) {
+      // Ignore selector errors and keep whatever was collected.
+    }
+    for (const element of nodes) {
       if (!element.isConnected || element === document.body || element === document.documentElement) continue;
       const text = safeText(element, 1200);
       if (!text || !WALL_TEXT_RE.test(text)) continue;
@@ -607,7 +614,7 @@
         for (let index = 0; index < limit; index += 1) processCandidate(found[index]);
       }
     }
-    if (root === document.documentElement) scanTextWalls(root);
+    scanTextWalls(root);
   }
 
   // ---------------------------------------------------------------------------
@@ -621,7 +628,7 @@
   let observer = null;
   let pendingRoots = new Set();
   let flushTimer = null;
-  let fullScanTimer = null;
+  const fullScanTimers = new Set();
 
   function scheduleFlush(delay = 45) {
     if (flushTimer) return;
@@ -705,11 +712,11 @@
   }
 
   function scheduleFullScan(delay) {
-    if (fullScanTimer) native.clearTimeout(fullScanTimer);
-    fullScanTimer = native.setTimeout(() => {
-      fullScanTimer = null;
+    const timer = native.setTimeout(() => {
+      fullScanTimers.delete(timer);
       if (state.bypassEnabled && state.removeModals) scanRoot(document.documentElement);
     }, delay);
+    fullScanTimers.add(timer);
   }
 
   function onReady() {
@@ -717,7 +724,8 @@
     scanRoot(document.documentElement);
     // Walls sometimes appear after images or async scripts finish.
     scheduleFullScan(900);
-    if (state.bypassAdvanced && state.plusActive) scheduleFullScan(2_600);
+    scheduleFullScan(2_600);
+    if (state.bypassAdvanced && state.plusActive) scheduleFullScan(4_500);
   }
 
   if (document.readyState === "loading") {

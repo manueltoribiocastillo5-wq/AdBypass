@@ -44,6 +44,7 @@ const DEFAULT_CONFIG = {
   reduceMotion: false,
   tutorialDone: false,
   plusActive: false,
+  plusUnlocked: false,
 };
 
 let cachedConfig = null;
@@ -62,7 +63,8 @@ function normaliseConfig(raw) {
   config.removeModals = config.removeModals !== false;
   config.restoreScroll = config.restoreScroll !== false;
   config.countCleaned = config.countCleaned !== false;
-  config.plusActive = config.plusActive === true;
+  config.plusUnlocked = config.plusUnlocked === true;
+  config.plusActive = config.plusActive === true || config.plusUnlocked;
   // The advanced bypass is a Plus extra. Free keeps the complete basic bypass.
   config.bypassAdvanced = config.plusActive && config.bypassAdvanced !== false;
   return config;
@@ -82,7 +84,17 @@ function publicConfig(config) {
 async function nativeRequest(type, payload = {}) {
   try {
     if (!api.runtime?.sendNativeMessage) return null;
-    const response = await api.runtime.sendNativeMessage("application.id", { type, ...payload });
+    // Never let a missing or slow native handler block config loading: the
+    // extension must keep working from its own stored settings.
+    let timer = null;
+    const timeout = new Promise((resolve) => {
+      timer = setTimeout(() => resolve(null), 1_200);
+    });
+    const response = await Promise.race([
+      api.runtime.sendNativeMessage("application.id", { type, ...payload }),
+      timeout,
+    ]);
+    if (timer) clearTimeout(timer);
     return response && typeof response === "object" ? response : null;
   } catch (_error) {
     // Running outside Safari (or without the containing app) is fine.
@@ -114,7 +126,7 @@ async function refreshConfig({ force = false } = {}) {
   const native = await nativeRequest("getConfig");
 
   if (native && native.ok) {
-    config.plusActive = native.plusActive === true;
+    config.plusActive = native.plusActive === true || config.plusUnlocked === true;
     if (typeof native.settings === "string" && native.settings.trim()) {
       try {
         const settings = JSON.parse(native.settings);
@@ -321,7 +333,8 @@ async function recordTelemetry(telemetry) {
 }
 
 async function getConfigForContent(hostname) {
-  const config = await refreshConfig();
+  // Force a fresh read so a change made in the app applies on the next load.
+  const config = await refreshConfig({ force: true });
   return {
     ok: true,
     config: publicConfig(config),

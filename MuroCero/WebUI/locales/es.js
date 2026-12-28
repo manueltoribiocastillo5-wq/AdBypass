@@ -94,7 +94,7 @@
   "tut.s2Ios3": "Toca MuroCero, actívalo y elige «Permitir en todos los sitios web».",
   "tut.s2Open": "Abrir Ajustes de Safari",
   "tut.s2Opening": "Abriendo Ajustes…",
-  "tut.s2DevNote": "¿No aparece MuroCero? En compilaciones locales, activa primero Safari → Ajustes → Avanzado → Mostrar funciones para desarrolladores.",
+  "tut.s2DevNote": "¿No aparece MuroCero? En compilaciones locales, activa Safari → Ajustes → Avanzado → Mostrar funciones para desarrolladores y, en la barra de menús, Develop → Allow Unsigned Extensions (Permitir extensiones sin firmar).",
   "tut.s2PreviewHint": "En la app para iPhone, iPad o Mac, este botón abre Ajustes de Safari directamente.",
   "tut.mockTitle": "Ajustes de Safari",
   "tut.mockRow1": "MuroCero",
@@ -147,7 +147,7 @@
   "set.bypass": "Bypass de muros anti-bloqueador",
   "set.bypassSub": "Evita el «desactiva tu bloqueador»",
   "set.advanced": "Bypass avanzado",
-  "set.advancedSub": "Detección por texto y señuelos de medición",
+  "set.advancedSub": "Muros que aparecen tarde y señuelos de medición",
   "set.advancedSubPlus": "Incluido en Plus. Más detección, sin quitar nada a Gratis.",
   "set.locked": "Plus",
   "set.openPlus": "Abrir Plus",
@@ -178,6 +178,9 @@
   "set.resetSub": "Vuelve a los valores recomendados",
   "set.version": "Versión",
   "set.versionSub": "Reglas compiladas el {date}",
+  "set.openSafari": "Abrir Ajustes de Safari",
+  "set.openSafariSub": "Activa MuroCero y permite todos los sitios",
+  "set.rulesOf": "de",
 
   "reset.title": "¿Restablecer los ajustes?",
   "reset.text": "Se restaurarán los valores recomendados. Tu idioma, tu compra de Plus y tus contadores no cambian.",
@@ -217,6 +220,10 @@
   "plus.restoring": "Restaurando…",
   "plus.optionalNote": "Plus es 100 % opcional. Si Gratis te basta, ya tienes la app completa.",
   "plus.closeCta": "Cerrar",
+  "plus.codeTitle": "Código de creador",
+  "plus.codeLead": "Si un creador te dio un código, escríbelo aquí y Plus queda activado gratis en este dispositivo.",
+  "plus.codePlaceholder": "Escribe tu código",
+  "plus.codeApply": "Activar",
 
   "toast.previewPurchase": "La compra se completa en la app para iPhone, iPad o Mac.",
   "toast.productUnavailable": "Plus aún no está disponible en la App Store. Inténtalo más tarde.",
@@ -231,5 +238,8 @@
   "toast.safariOpened": "Abrimos Ajustes de Safari. Activa MuroCero y vuelve aquí.",
   "toast.safariFallback": "Te llevamos a Ajustes. Entra en Apps → Safari → Extensiones → MuroCero.",
   "toast.safariPreview": "En la app para iPhone, iPad o Mac, este botón abre Ajustes de Safari.",
+  "toast.codeUnlocked": "Código aceptado. Plus ya está activo.",
+  "toast.codeInvalid": "Ese código no es válido. Revísalo e inténtalo otra vez.",
+  "toast.codeEmpty": "Escribe un código primero.",
   "toast.safariError": "No se pudieron abrir los Ajustes de Safari. Abre Safari → Ajustes → Extensiones."
 };

@@ -543,6 +543,88 @@
 }
 
 /* --------------------------------------------------------------------------
+   Creator code
+   -------------------------------------------------------------------------- */
+
+.code-card {
+  margin-top: 16px;
+  padding: 16px 18px 18px;
+  border-radius: 20px;
+  border: 1px solid var(--line);
+  background: var(--card);
+}
+
+.code-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+}
+
+.code-copy h3 {
+  margin: 1px 0 2px;
+  font-size: 15px;
+  font-weight: 680;
+  letter-spacing: -0.015em;
+}
+
+.code-copy p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.code-row {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.code-input {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  padding: 0 14px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--field);
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.code-input::placeholder {
+  color: var(--muted-2);
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.code-input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.code-apply {
+  flex: none;
+  height: 44px;
+  padding: 0 18px;
+}
+
+@media (max-width: 480px) {
+  .code-row {
+    flex-direction: column;
+  }
+
+  .code-apply {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
+/* --------------------------------------------------------------------------
    Reset confirmation
    -------------------------------------------------------------------------- */
 

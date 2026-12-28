@@ -82,6 +82,7 @@ function renderSettingsSheet() {
     toggleRow("bell", "orange", "blockAnnoyances", t("set.annoyances"), t("set.annoyancesSub")),
     toggleRow("shieldCheck", "mint", "bypassEnabled", t("set.bypass"), t("set.bypassSub")),
     advancedRow,
+    actionRow("external", "blue", t("set.openSafari"), t("set.openSafariSub"), "open-safari-settings"),
   ];
 
   const wallsRows = [
@@ -103,9 +104,16 @@ function renderSettingsSheet() {
     <span class="row-value">v${escapeHtml(catalog.version || "1.0.0")}</span>
   </div>`;
 
+  const liveStats = (ui.native && ui.native.stats) || {};
+  const liveRules = Number(liveStats.activeTotal) > 0 ? Number(liveStats.activeTotal) : rules.active;
+
   const dataRows = [
     actionRow("trash", "red", t("set.reset"), t("set.resetSub"), "reset-confirm"),
-    actionRow("layers", "slate", t("stats.rules"), `${escapeHtml(formatNumber(rules.active, locale))} / ${escapeHtml(formatNumber(rules.freeTotal + rules.plusTotal, locale))}`, "open-plus", "", `<span class="row-value">${escapeHtml(formatCompact(rules.active, locale))}</span>`),
+    `<div class="row">
+      <span class="tile tile-slate">${icon("layers", 18)}</span>
+      <div class="row-copy"><span class="row-title">${t("stats.rules")}</span><span class="row-sub">${escapeHtml(formatNumber(liveRules, locale))} ${escapeHtml(t("set.rulesOf"))} ${escapeHtml(formatNumber(rules.freeTotal + rules.plusTotal, locale))}</span></div>
+      <span class="row-value">${escapeHtml(formatCompact(liveRules, locale))}</span>
+    </div>`,
     versionRow,
   ];
 

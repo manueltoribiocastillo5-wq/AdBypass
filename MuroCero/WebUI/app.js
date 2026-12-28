@@ -2,6 +2,9 @@
 
 const STORAGE_KEY = "murocero.settings.v1";
 const AVAILABLE_LANGS = ["es", "en", "pt", "fr", "de"];
+// FNV-1a hashes of the creator codes that unlock Plus for free. Dash, space and
+// case differences do not matter. Codes are not written in plain text here.
+const PLUS_CODE_HASHES = new Set([3436473431, 1313345549]);
 const DEFAULT_SETTINGS = {
   language: null,
   theme: "auto",
@@ -17,6 +20,7 @@ const DEFAULT_SETTINGS = {
   askLanguageOnOpen: true,
   reduceMotion: false,
   tutorialDone: false,
+  plusUnlocked: false,
 };
 
 function loadLocalSettings() {
@@ -147,7 +151,47 @@ function formatCompact(value, locale = localeCode()) {
 }
 
 function isPlus() {
-  return ui.native.isPlus === true;
+  return ui.native.isPlus === true || settings.plusUnlocked === true;
+}
+
+function normalisePlusCode(value) {
+  return String(value || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+}
+
+function hashPlusCode(code) {
+  let hash = 0x811c9dc5;
+  for (let index = 0; index < code.length; index += 1) {
+    hash ^= code.charCodeAt(index);
+    hash = Math.imul(hash, 0x01000193) >>> 0;
+  }
+  return hash >>> 0;
+}
+
+function isValidPlusCode(value) {
+  const code = normalisePlusCode(value);
+  return code.length > 0 && PLUS_CODE_HASHES.has(hashPlusCode(code));
+}
+
+function redeemPlusCode(rawValue) {
+  if (isPlus()) {
+    ui.sheet = "plus";
+    render();
+    return;
+  }
+  const raw = String(rawValue || "").trim();
+  if (!normalisePlusCode(raw)) {
+    showToast(t("toast.codeEmpty"));
+    return;
+  }
+  if (!isValidPlusCode(raw)) {
+    showToast(t("toast.codeInvalid"));
+    return;
+  }
+  settings.plusUnlocked = true;
+  ui.native.isPlus = true;
+  saveSettings();
+  render();
+  showToast(t("toast.codeUnlocked"));
 }
 
 // ---------------------------------------------------------------------------
@@ -410,7 +454,12 @@ async function restorePurchases() {
 
 function resetSettings() {
   const language = settings.language || ui.langDraft || detectBrowserLanguage();
-  settings = { ...DEFAULT_SETTINGS, language, tutorialDone: settings.tutorialDone === true };
+  settings = {
+    ...DEFAULT_SETTINGS,
+    language,
+    tutorialDone: settings.tutorialDone === true,
+    plusUnlocked: settings.plusUnlocked === true,
+  };
   ui.langDraft = language;
   ui.sheet = "settings";
   saveSettings();
@@ -511,6 +560,9 @@ function handleAction(action, element) {
     case "restore-purchases":
       void restorePurchases();
       break;
+    case "redeem-code":
+      redeemPlusCode(document.getElementById("plus-code")?.value || "");
+      break;
     case "reset-confirm":
       ui.sheet = "reset";
       render();
@@ -524,21 +576,24 @@ function handleAction(action, element) {
 }
 
 function handleClick(event) {
-  const actionElement = event.target.closest("[data-action]");
-  if (actionElement) {
-    const action = actionElement.dataset.action;
-    if (action === "backdrop") {
-      if (event.target !== actionElement) return;
-      if (ui.sheet === "language" && !settings.language) return;
-      closeSheet();
-      return;
-    }
-    handleAction(action, actionElement);
+  // Switches live inside the sheet overlay (which has data-action="backdrop"),
+  // so the toggle has to be resolved before any ancestor action.
+  const toggle = event.target.closest("[data-toggle]");
+  if (toggle) {
+    handleToggle(toggle.dataset.toggle);
     return;
   }
 
-  const toggle = event.target.closest("[data-toggle]");
-  if (toggle) handleToggle(toggle.dataset.toggle);
+  const actionElement = event.target.closest("[data-action]");
+  if (!actionElement) return;
+  const action = actionElement.dataset.action;
+  if (action === "backdrop") {
+    if (event.target !== actionElement) return;
+    if (ui.sheet === "language" && !settings.language) return;
+    closeSheet();
+    return;
+  }
+  handleAction(action, actionElement);
 }
 
 function handleChange(event) {
@@ -556,6 +611,11 @@ function handleChange(event) {
 }
 
 function handleKeyDown(event) {
+  if (event.key === "Enter" && event.target instanceof HTMLElement && event.target.id === "plus-code") {
+    event.preventDefault();
+    redeemPlusCode(event.target.value || "");
+    return;
+  }
   if (event.key !== "Escape" || !ui.sheet) return;
   if (ui.sheet === "language" && !settings.language) return;
   if (ui.sheet === "reset") {

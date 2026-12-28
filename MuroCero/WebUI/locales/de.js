@@ -94,7 +94,7 @@
   "tut.s2Ios3": "Tippe auf MuroCero, aktiviere es und wähle „Auf allen Websites erlauben“.",
   "tut.s2Open": "Safari-Einstellungen öffnen",
   "tut.s2Opening": "Einstellungen werden geöffnet…",
-  "tut.s2DevNote": "MuroCero fehlt? Aktiviere bei lokalen Builds zuerst Safari → Einstellungen → Erweitert → Funktionen für Webentwickler anzeigen.",
+  "tut.s2DevNote": "MuroCero fehlt? Aktiviere für lokale Builds Safari → Einstellungen → Erweitert → Funktionen für Webentwickler anzeigen und dann in der Menüleiste Develop → Allow Unsigned Extensions.",
   "tut.s2PreviewHint": "In der App für iPhone, iPad oder Mac öffnet diese Schaltfläche direkt die Safari-Einstellungen.",
   "tut.mockTitle": "Safari-Einstellungen",
   "tut.mockRow1": "MuroCero",
@@ -147,7 +147,7 @@
   "set.bypass": "Anti-Adblock-Mauern umgehen",
   "set.bypassSub": "Umgeht „Deaktiviere deinen Adblocker“",
   "set.advanced": "Erweiterter Bypass",
-  "set.advancedSub": "Texterkennung und Köder-Messungen",
+  "set.advancedSub": "Späte Wände und Mess-Köder",
   "set.advancedSubPlus": "In Plus enthalten. Mehr Erkennung, ohne Kostenlos etwas zu nehmen.",
   "set.locked": "Plus",
   "set.openPlus": "Plus öffnen",
@@ -178,6 +178,9 @@
   "set.resetSub": "Zu den empfohlenen Werten zurückkehren",
   "set.version": "Version",
   "set.versionSub": "Regeln kompiliert am {date}",
+  "set.openSafari": "Safari-Einstellungen öffnen",
+  "set.openSafariSub": "Aktiviere MuroCero und erlaube alle Websites",
+  "set.rulesOf": "von",
 
   "reset.title": "Einstellungen zurücksetzen?",
   "reset.text": "Die empfohlenen Werte werden wiederhergestellt. Sprache, Plus-Kauf und Zähler bleiben unverändert.",
@@ -217,6 +220,10 @@
   "plus.restoring": "Wird wiederhergestellt…",
   "plus.optionalNote": "Plus ist zu 100 % optional. Wenn dir Kostenlos reicht, hast du bereits die komplette App.",
   "plus.closeCta": "Schließen",
+  "plus.codeTitle": "Ersteller-Code",
+  "plus.codeLead": "Wenn du von einem Ersteller einen Code bekommen hast, gib ihn hier ein und Plus wird auf diesem Gerät gratis aktiviert.",
+  "plus.codePlaceholder": "Code eingeben",
+  "plus.codeApply": "Aktivieren",
 
   "toast.previewPurchase": "Der Kauf wird in der App für iPhone, iPad oder Mac abgeschlossen.",
   "toast.productUnavailable": "Plus ist noch nicht im App Store verfügbar. Bitte versuche es später erneut.",
@@ -231,5 +238,8 @@
   "toast.safariOpened": "Wir haben die Safari-Einstellungen geöffnet. Aktiviere MuroCero und komm hierher zurück.",
   "toast.safariFallback": "Wir haben die Einstellungen geöffnet. Gehe zu Apps → Safari → Erweiterungen → MuroCero.",
   "toast.safariPreview": "In der App für iPhone, iPad oder Mac öffnet diese Schaltfläche die Safari-Einstellungen.",
+  "toast.codeUnlocked": "Code akzeptiert. Plus ist aktiv.",
+  "toast.codeInvalid": "Dieser Code ist ungültig. Prüfe ihn und versuche es erneut.",
+  "toast.codeEmpty": "Gib zuerst einen Code ein.",
   "toast.safariError": "Die Safari-Einstellungen konnten nicht geöffnet werden. Öffne Safari → Einstellungen → Erweiterungen."
 };
