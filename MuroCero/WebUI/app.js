@@ -13,6 +13,8 @@ const DEFAULT_SETTINGS = {
   blockTrackers: true,
   blockSocial: true,
   blockAnnoyances: true,
+  blockCustom: true,
+  blockSecurity: true,
   bypassEnabled: true,
   bypassAdvanced: true,
   removeModals: true,
@@ -87,6 +89,8 @@ const ui = {
   tutorialPlatform: guessPlatform(),
   platformTouched: false,
   openingSettings: false,
+  openingDns: false,
+  checkingDns: false,
   reloadingFilters: false,
   restoring: false,
   restoreFeedback: null,
@@ -103,6 +107,9 @@ const ui = {
     productAvailable: false,
     productPrice: "",
     extensionEnabled: null,
+    extensions: {},
+    dnsActive: null,
+    extensionLastActive: 0,
     stats: {},
     fallback: false,
   },
@@ -327,6 +334,18 @@ function applyNativeState(response) {
   if (Object.prototype.hasOwnProperty.call(response, "extensionEnabled")) {
     native.extensionEnabled = response.extensionEnabled === null ? null : response.extensionEnabled === true;
   }
+  if (response.extensions && typeof response.extensions === "object") {
+    const next = {};
+    for (const category of EXTENSION_CATEGORIES) {
+      const value = response.extensions[category.id];
+      next[category.id] = value === true ? true : value === false ? false : null;
+    }
+    native.extensions = next;
+  }
+  if (Object.prototype.hasOwnProperty.call(response, "dnsActive")) {
+    native.dnsActive = response.dnsActive === true ? true : response.dnsActive === false ? false : null;
+  }
+  if (typeof response.extensionLastActive === "number") native.extensionLastActive = response.extensionLastActive;
   if (response.stats && typeof response.stats === "object") {
     const merged = { ...(ui.cachedStats || {}) };
     for (const [key, value] of Object.entries(response.stats)) {
@@ -381,6 +400,8 @@ function setupNativeBridge() {
         if (isPlus() !== beforePlus) {
           if (ui.sheet === "plus") refreshPlusSheetInPlace();
           else render();
+        } else if (ui.sheet === "dns") {
+          render();
         } else {
           updateLiveDom();
         }
@@ -403,6 +424,8 @@ function liveStateKey() {
     stats.wallsRemoved || 0,
     stats.scrollRestored || 0,
     stats.activeTotal || 0,
+    JSON.stringify(ui.native.extensions || {}),
+    ui.native.dnsActive,
   ]);
 }
 
@@ -444,6 +467,8 @@ async function loadNativeState({ initial = false, quiet = false } = {}) {
     if (isPlus() !== beforePlus) {
       if (ui.sheet === "plus") refreshPlusSheetInPlace();
       else render();
+    } else if (ui.sheet === "dns" && afterKey !== beforeKey) {
+      render();
     } else {
       updateLiveDom();
     }
@@ -470,7 +495,7 @@ function startStatePolling() {
 }
 
 function renderTopbar() {
-  return `<header class="topbar">
+  return `<header class="topbar blocker-topbar">
     <div class="topbar-inner">
       <button class="brand-btn" type="button" data-action="go-home" aria-label="MuroCero">
         ${logoMark(30)}<span class="brand-word">MuroCero</span>
@@ -489,6 +514,7 @@ function renderSheet() {
     case "tutorial": return renderTutorialSheet();
     case "settings": return renderSettingsSheet();
     case "plus": return renderPlusSheet();
+    case "dns": return renderDnsSheet();
     case "reset": return renderResetSheet();
     default: return "";
   }
@@ -521,6 +547,7 @@ function renderNow() {
     settingsScroll: document.querySelector(".settings-scroll")?.scrollTop || 0,
     plusScroll: document.querySelector(".plus-body")?.scrollTop || 0,
     languageScroll: document.querySelector(".language-inner")?.scrollTop || 0,
+    dnsScroll: document.querySelector(".dns-body")?.scrollTop || 0,
   };
   app.innerHTML = `<div class="app-shell">${renderTopbar()}${renderHome()}</div>${renderSheet()}`;
   const active = document.querySelector(".sheet-scroll");
@@ -528,6 +555,7 @@ function renderNow() {
     if (ui.sheet === "settings") active.scrollTop = previous.settingsScroll;
     else if (ui.sheet === "plus") active.scrollTop = previous.plusScroll;
     else if (ui.sheet === "language") active.scrollTop = previous.languageScroll;
+    else if (ui.sheet === "dns") active.scrollTop = previous.dnsScroll;
     else if (ui.sheet === "tutorial") active.scrollTop = 0;
   }
   if (ui.sheet === "tutorial") ui.lastTutorialStep = ui.tutorialStep;
@@ -616,6 +644,54 @@ async function openSafariSettings() {
   }
 }
 
+async function openDnsProfile() {
+  if (ui.openingDns) return;
+  if (!Native.available) {
+    showToast(t("toast.dnsPreview"));
+    return;
+  }
+  ui.openingDns = true;
+  if (ui.sheet === "dns") render();
+  let response = { ok: false, unavailable: true };
+  try {
+    response = await Native.call("openDnsProfile");
+  } catch (_error) {
+    response = { ok: false };
+  }
+  ui.openingDns = false;
+  if (response && response.ok) {
+    applyNativeState(response);
+    if (ui.sheet === "dns") render();
+    showToast(t(response.dnsProfileShared ? "toast.dnsShared" : "toast.dnsOpened"));
+  } else {
+    if (ui.sheet === "dns") render();
+    showToast(t("toast.dnsError"));
+  }
+}
+
+async function checkDnsNow() {
+  if (ui.checkingDns) return;
+  if (!Native.available) {
+    showToast(t("toast.dnsPreview"));
+    return;
+  }
+  ui.checkingDns = true;
+  if (ui.sheet === "dns") render();
+  let response = { ok: false };
+  try {
+    response = await Native.call("refreshState");
+  } catch (_error) {
+    response = { ok: false };
+  }
+  ui.checkingDns = false;
+  if (response && !response.unavailable) applyNativeState(response);
+  if (ui.sheet === "dns") render();
+  else updateLiveDom();
+  if (ui.native.dnsActive === true) showToast(t("toast.dnsOn"));
+  else if (ui.native.dnsActive === false) showToast(t("toast.dnsOff"));
+  else showToast(t("toast.dnsUnknown"));
+}
+
 function resetSettings() {
   const language = settings.language || ui.langDraft || detectBrowserLanguage();
   settings = {
@@ -643,25 +719,42 @@ function blockedBreakdownText(stats) {
 
 function updateLiveDom() {
   const stats = nativeStats();
-  const status = statusInfo();
+  const info = protectionInfo();
   const setText = (selector, text) => {
     const node = document.querySelector(selector);
     if (node && node.textContent !== text) node.textContent = text;
   };
-  const dot = document.querySelector(".hero-status .status-dot");
-  if (dot) {
-    dot.classList.toggle("on", status.on);
-    dot.classList.toggle("pending", !status.on);
+  const setHtml = (selector, html) => {
+    const node = document.querySelector(selector);
+    if (node && node.innerHTML !== html) node.innerHTML = html;
+  };
+  setText("#hero-title", t(info.active ? "home.on" : "home.off"));
+  setHtml("#hero-subtitle", homeSubtitleMarkup(info));
+  setHtml("#home-warning", homeWarningMarkup(info));
+  setHtml("#cat-grid", categoriesMarkup(info));
+  setHtml("#dns-card-wrap", dnsCardMarkup(info));
+  const bigSwitch = document.getElementById("big-switch");
+  if (bigSwitch) {
+    bigSwitch.classList.toggle("is-on", info.active);
+    bigSwitch.setAttribute("aria-pressed", info.active ? "true" : "false");
+    bigSwitch.setAttribute("aria-label", t(info.active ? "home.switchAriaOn" : "home.switchAriaOff"));
   }
-  setText("#hero-status-text", status.label);
-  const cta = document.getElementById("hero-cta-primary");
-  if (cta) {
-    const nextAction = status.on ? "open-tutorial" : "open-tutorial-activate";
-    if (cta.dataset.action !== nextAction) {
-      cta.dataset.action = nextAction;
-      cta.innerHTML = `${icon(status.on ? "book" : "shieldCheck", 18)}<span>${status.on ? t("hero.ctaActive") : t("hero.ctaActivate")}</span>`;
-    }
+  const quick = document.getElementById("quick-power");
+  if (quick) {
+    quick.classList.toggle("is-on", info.filtersOn);
+    const label = t(info.filtersOn ? "home.quickOn" : "home.quickOff");
+    const html = `${icon("power", 17)}<span>${label}</span>`;
+    if (quick.innerHTML !== html) quick.innerHTML = html;
   }
+  document.querySelectorAll(".blk-trio-item").forEach((item, index) => {
+    if (index === 0) item.classList.toggle("is-on", info.filtersOn);
+    else if (index === 1) item.classList.toggle("is-on", info.active);
+    else item.classList.toggle("is-on", settings.blockTrackers !== false);
+  });
+  document.querySelectorAll("[data-toggle]").forEach((button) => {
+    const key = button.dataset.toggle;
+    if (key in settings) button.setAttribute("aria-checked", settings[key] !== false ? "true" : "false");
+  });
   const locale = localeCode();
   const setStat = (key, value) => {
     const node = document.querySelector(`[data-stat="${key}"]`);
@@ -684,39 +777,7 @@ function updateLiveDom() {
   return true;
 }
 
-function quickActionMarkup(action) {
-  const allOn = filtersAllOn();
-  if (action === "toggle-blocking") {
-    return `${icon(allOn ? "shieldCheck" : "ban", 18)}<span>${allOn ? t("qa.powerOn") : t("qa.powerOff")}</span>`;
-  }
-  if (action === "toggle-all-filters") {
-    return `<span class="tile tile-${allOn ? "mint" : "slate"}">${icon(allOn ? "eyeOff" : "shieldCheck", 20)}</span>
-      <span class="quick-copy"><strong>${t(allOn ? "qa.disable" : "qa.enable")}</strong><span>${t(allOn ? "qa.disableSub" : "qa.enableSub")}</span></span>`;
-  }
-  return "";
-}
-
 function syncBlockingUI() {
-  const allOn = filtersAllOn();
-  document.querySelectorAll('[data-action="toggle-blocking"]').forEach((button) => {
-    button.classList.toggle("is-on", allOn);
-    button.setAttribute("aria-pressed", allOn ? "true" : "false");
-    button.setAttribute("aria-label", t(allOn ? "qa.powerOn" : "qa.powerOff"));
-    if (button.textContent.trim() !== t(allOn ? "qa.powerOn" : "qa.powerOff").trim()) {
-      button.innerHTML = quickActionMarkup("toggle-blocking");
-    }
-  });
-  document.querySelectorAll('[data-action="toggle-all-filters"]').forEach((button) => {
-    const tile = button.querySelector(".tile");
-    if (tile) {
-      tile.className = `tile tile-${allOn ? "mint" : "slate"}`;
-      tile.innerHTML = icon(allOn ? "eyeOff" : "shieldCheck", 20);
-    }
-    const strong = button.querySelector(".quick-copy strong");
-    const sub = button.querySelector(".quick-copy span");
-    if (strong) strong.textContent = t(allOn ? "qa.disable" : "qa.enable");
-    if (sub) sub.textContent = t(allOn ? "qa.disableSub" : "qa.enableSub");
-  });
   document.querySelectorAll("[data-toggle]").forEach((button) => {
     const key = button.dataset.toggle;
     if (key in settings) button.setAttribute("aria-checked", settings[key] !== false ? "true" : "false");
@@ -728,7 +789,7 @@ function syncBlockingUI() {
 // Quick filter actions (home screen and settings)
 // ---------------------------------------------------------------------------
 
-const FILTER_KEYS = ["blockAds", "blockTrackers", "blockSocial", "blockAnnoyances", "bypassEnabled"];
+const FILTER_KEYS = ["blockAds", "blockTrackers", "blockSocial", "blockAnnoyances", "blockCustom", "blockSecurity", "bypassEnabled"];
 
 function filtersAllOn() {
   return FILTER_KEYS.every((key) => settings[key] !== false);
@@ -754,6 +815,8 @@ async function reloadFilters() {
     blockTrackers: true,
     blockSocial: true,
     blockAnnoyances: true,
+    blockCustom: true,
+    blockSecurity: true,
     bypassEnabled: true,
     removeModals: true,
     restoreScroll: true,
@@ -781,7 +844,7 @@ async function reloadFilters() {
 }
 
 function handleToggle(key) {
-  const booleanKeys = ["blockAds", "blockTrackers", "blockSocial", "blockAnnoyances", "bypassEnabled", "removeModals", "restoreScroll", "countCleaned", "askLanguageOnOpen", "reduceMotion"];
+  const booleanKeys = ["blockAds", "blockTrackers", "blockSocial", "blockAnnoyances", "blockCustom", "blockSecurity", "bypassEnabled", "removeModals", "restoreScroll", "countCleaned", "askLanguageOnOpen", "reduceMotion"];
   if (key === "bypassAdvanced") {
     if (!isPlus()) {
       ui.sheet = "plus";
@@ -832,6 +895,16 @@ function handleAction(action, element) {
       ui.codeFeedback = null;
       ui.restoreFeedback = null;
       render();
+      break;
+    case "open-dns":
+      ui.sheet = "dns";
+      render();
+      break;
+    case "open-dns-profile":
+      void openDnsProfile();
+      break;
+    case "check-dns":
+      void checkDnsNow();
       break;
     case "select-language":
       if (AVAILABLE_LANGS.includes(element.dataset.lang)) {

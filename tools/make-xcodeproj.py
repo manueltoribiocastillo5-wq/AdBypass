@@ -2,7 +2,10 @@
 """Write MuroCero.xcodeproj/project.pbxproj and the shared scheme.
 
 The Xcode project is checked in; this script only keeps the object graph
-consistent when the file layout changes. Run from the repo root:
+consistent when the file layout changes. MuroCero ships six independent Safari
+Web Extension targets, one per filter category, plus the containing app.
+
+Run from the repo root:
 
     python3 tools/make-xcodeproj.py
 """
@@ -17,6 +20,18 @@ PROJECT_DIR = ROOT / "MuroCero.xcodeproj"
 PBXPROJ = PROJECT_DIR / "project.pbxproj"
 SCHEME_DIR = PROJECT_DIR / "xcshareddata" / "xcschemes"
 SCHEME = SCHEME_DIR / "MuroCero.xcscheme"
+
+VERSION = "2.0.1"
+BUILD_NUMBER = "3"
+
+CATEGORIES = [
+    ("general", "MuroCeroGeneral", "MuroCero General"),
+    ("other", "MuroCeroOther", "MuroCero Otros"),
+    ("custom", "MuroCeroCustom", "MuroCero Personalizado"),
+    ("privacy", "MuroCeroPrivacy", "MuroCero Privacidad"),
+    ("social", "MuroCeroSocial", "MuroCero Redes sociales"),
+    ("security", "MuroCeroSecurity", "MuroCero Seguridad"),
+]
 
 
 def uid(name: str) -> str:
@@ -41,18 +56,19 @@ class Obj:
 
 project = Obj("project", "Project object")
 app_target = Obj("target:app", "MuroCero")
-ext_target = Obj("target:ext", "MuroCeroExtension")
+ext_targets = {cid: Obj(f"target:ext:{cid}", bundle) for cid, bundle, _ in CATEGORIES}
 main_group = Obj("group:main", "Main")
 products_group = Obj("group:products", "Products")
 app_group = Obj("group:MuroCero", "MuroCero")
 app_src_group = Obj("group:MuroCero/App", "App")
 ext_group = Obj("group:MuroCeroExtension", "MuroCeroExtension")
-ext_resources_group = Obj("group:MuroCeroExtension/Resources", "Resources")
+shared_res_group = Obj("group:MuroCeroExtension/Resources", "Resources")
+extensions_group = Obj("group:MuroCeroExtension/Extensions", "Extensions")
+category_groups = {cid: Obj(f"group:Extensions/{cid}", f"{cid.capitalize()} Resources") for cid, _, _ in CATEGORIES}
 
-# File references: key -> (path, file type, source tree, comment, extra)
+# File references: key -> (path, file type, source tree, comment)
 FILE_REFS: dict[str, tuple[str, str, str, str]] = {
     "app": ("MuroCero.app", "wrapper.application", "BUILT_PRODUCTS_DIR", "MuroCero.app"),
-    "ext": ("MuroCeroExtension.appex", "wrapper.app-extension", "BUILT_PRODUCTS_DIR", "MuroCeroExtension.appex"),
     "MuroCeroApp.swift": ("MuroCeroApp.swift", "sourcecode.swift", "<group>", "MuroCeroApp.swift"),
     "ContentView.swift": ("ContentView.swift", "sourcecode.swift", "<group>", "ContentView.swift"),
     "WebView.swift": ("WebView.swift", "sourcecode.swift", "<group>", "WebView.swift"),
@@ -68,15 +84,18 @@ FILE_REFS: dict[str, tuple[str, str, str, str]] = {
     "ext-Info.plist": ("Info.plist", "text.plist.xml", "<group>", "Info.plist"),
     "ext-iOS.entitlements": ("MuroCeroExtension-iOS.entitlements", "text.plist.entitlements", "<group>", "MuroCeroExtension-iOS.entitlements"),
     "ext-macOS.entitlements": ("MuroCeroExtension-macOS.entitlements", "text.plist.entitlements", "<group>", "MuroCeroExtension-macOS.entitlements"),
-    "manifest.json": ("manifest.json", "text.json", "<group>", "manifest.json"),
     "background.js": ("background.js", "sourcecode.javascript", "<group>", "background.js"),
-    "glob:_locales": ("_locales", "folder", "<group>", "_locales"),
-    "glob:content": ("content", "folder", "<group>", "content"),
-    "glob:generated": ("generated", "folder", "<group>", "generated"),
-    "glob:icons": ("icons", "folder", "<group>", "icons"),
-    "glob:popup": ("popup", "folder", "<group>", "popup"),
-    "glob:rules": ("rules", "folder", "<group>", "rules"),
+    "shared:_locales": ("_locales", "folder", "<group>", "_locales"),
+    "shared:content": ("content", "folder", "<group>", "content"),
+    "shared:popup": ("popup", "folder", "<group>", "popup"),
+    "shared:icons": ("icons", "folder", "<group>", "icons"),
 }
+
+for cid, bundle, _ in CATEGORIES:
+    FILE_REFS[f"{cid}:manifest.json"] = ("manifest.json", "text.json", "<group>", "manifest.json")
+    FILE_REFS[f"{cid}:generated"] = ("generated", "folder", "<group>", "generated")
+    FILE_REFS[f"{cid}:rules"] = ("rules", "folder", "<group>", "rules")
+    FILE_REFS[f"extprod:{cid}"] = (f"{bundle}.appex", "wrapper.app-extension", "BUILT_PRODUCTS_DIR", f"{bundle}.appex")
 
 file_obj = {key: Obj(f"fileref:{key}", meta[3]) for key, meta in FILE_REFS.items()}
 
@@ -92,40 +111,44 @@ for name in ("MuroCeroApp.swift", "ContentView.swift", "WebView.swift", "NativeB
     add_build("app", "Sources", name)
 add_build("app", "Resources", "Assets.xcassets")
 add_build("app", "Resources", "WebUI")
-add_build("app", "Embed Foundation Extensions", "ext", "settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); };")
+for cid, _, _ in CATEGORIES:
+    add_build("app", "Embed Foundation Extensions", f"extprod:{cid}", "settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); };")
 
-add_build("ext", "Sources", "SafariWebExtensionHandler.swift")
-add_build("ext", "Sources", "SharedConfig.swift")
-for key in ("manifest.json", "background.js", "glob:_locales", "glob:content", "glob:generated", "glob:icons", "glob:popup", "glob:rules"):
-    add_build("ext", "Resources", key)
+for cid, _, _ in CATEGORIES:
+    target_key = f"ext:{cid}"
+    add_build(target_key, "Sources", "SafariWebExtensionHandler.swift")
+    add_build(target_key, "Sources", "SharedConfig.swift")
+    for key in ("background.js", "shared:_locales", "shared:content", "shared:popup", "shared:icons", f"{cid}:manifest.json", f"{cid}:generated", f"{cid}:rules"):
+        add_build(target_key, "Resources", key)
 
 build_obj = {(entry[0], entry[1], entry[2]): Obj(f"buildfile:{entry[0]}:{entry[1]}:{entry[2]}", entry[3]) for entry in BUILD_FILES}
 
-# Build phases
-phases = {
+phases: dict[str, Obj] = {
     "app.Sources": Obj("phase:app.Sources", "Sources"),
     "app.Frameworks": Obj("phase:app.Frameworks", "Frameworks"),
     "app.Resources": Obj("phase:app.Resources", "Resources"),
     "app.Embed": Obj("phase:app.Embed", "Embed Foundation Extensions"),
-    "ext.Sources": Obj("phase:ext.Sources", "Sources"),
-    "ext.Frameworks": Obj("phase:ext.Frameworks", "Frameworks"),
-    "ext.Resources": Obj("phase:ext.Resources", "Resources"),
 }
+for cid, _, _ in CATEGORIES:
+    phases[f"ext:{cid}.Sources"] = Obj(f"phase:ext:{cid}.Sources", "Sources")
+    phases[f"ext:{cid}.Frameworks"] = Obj(f"phase:ext:{cid}.Frameworks", "Frameworks")
+    phases[f"ext:{cid}.Resources"] = Obj(f"phase:ext:{cid}.Resources", "Resources")
 
-proxy = Obj("proxy:ext", "PBXContainerItemProxy")
-dependency = Obj("dependency:ext", "PBXTargetDependency")
+proxies = {cid: Obj(f"proxy:ext:{cid}", "PBXContainerItemProxy") for cid, _, _ in CATEGORIES}
+dependencies = {cid: Obj(f"dependency:ext:{cid}", "PBXTargetDependency") for cid, _, _ in CATEGORIES}
 
 project_list = Obj("configlist:project", 'Build configuration list for PBXProject "MuroCero"')
 app_list = Obj("configlist:app", 'Build configuration list for PBXNativeTarget "MuroCero"')
-ext_list = Obj("configlist:ext", 'Build configuration list for PBXNativeTarget "MuroCeroExtension"')
+ext_lists = {cid: Obj(f"configlist:ext:{cid}", f'Build configuration list for PBXNativeTarget "{bundle}"') for cid, bundle, _ in CATEGORIES}
 configs = {
     "project.Debug": Obj("config:project:Debug", "Debug"),
     "project.Release": Obj("config:project:Release", "Release"),
     "app.Debug": Obj("config:app:Debug", "Debug"),
     "app.Release": Obj("config:app:Release", "Release"),
-    "ext.Debug": Obj("config:ext:Debug", "Debug"),
-    "ext.Release": Obj("config:ext:Release", "Release"),
 }
+for cid, _, _ in CATEGORIES:
+    configs[f"ext:{cid}.Debug"] = Obj(f"config:ext:{cid}:Debug", "Debug")
+    configs[f"ext:{cid}.Release"] = Obj(f"config:ext:{cid}:Release", "Release")
 
 # MARK: - Settings
 
@@ -152,11 +175,10 @@ PROJECT_COMMON = """\
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
-				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				SWIFT_VERSION = 5.0;"""
 
-PROJECT_DEBUG = PROJECT_COMMON.replace("MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;", "MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;") + """
+PROJECT_DEBUG = PROJECT_COMMON + """
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				ENABLE_TESTABILITY = YES;
 				GCC_DYNAMIC_NO_PIC = NO;
@@ -165,24 +187,26 @@ PROJECT_DEBUG = PROJECT_COMMON.replace("MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;"
 					"DEBUG=1",
 					"$(inherited)",
 				);
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				ONLY_ACTIVE_ARCH = YES;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";"""
 
-PROJECT_RELEASE = PROJECT_COMMON.replace("MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;", "MTL_ENABLE_DEBUG_INFO = NO;") + """
+PROJECT_RELEASE = PROJECT_COMMON + """
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				ENABLE_NS_ASSERTIONS = NO;
+				MTL_ENABLE_DEBUG_INFO = NO;
 				SWIFT_COMPILATION_MODE = wholemodule;
 				SWIFT_OPTIMIZATION_LEVEL = "-O";
 				VALIDATE_PRODUCT = YES;"""
 
-APP_COMMON = """\
+APP_COMMON = f"""\
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				"CODE_SIGN_ENTITLEMENTS[sdk=iphone*]" = "MuroCero/App/MuroCero-iOS.entitlements";
 				"CODE_SIGN_ENTITLEMENTS[sdk=macosx*]" = "MuroCero/App/MuroCero-macOS.entitlements";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 2;
+				CURRENT_PROJECT_VERSION = {BUILD_NUMBER};
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = "MuroCero/Info.plist";
@@ -193,7 +217,7 @@ APP_COMMON = """\
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 15.0;
-				MARKETING_VERSION = 2.0.0;
+				MARKETING_VERSION = {VERSION};
 				PRODUCT_BUNDLE_IDENTIFIER = com.murocero.app;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = auto;
@@ -203,12 +227,14 @@ APP_COMMON = """\
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";"""
 
-EXT_COMMON = """\
+
+def ext_common(cid: str, bundle: str, display_name: str) -> str:
+    return f"""\
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				"CODE_SIGN_ENTITLEMENTS[sdk=iphone*]" = "MuroCeroExtension/MuroCeroExtension-iOS.entitlements";
 				"CODE_SIGN_ENTITLEMENTS[sdk=macosx*]" = "MuroCeroExtension/MuroCeroExtension-macOS.entitlements";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 2;
+				CURRENT_PROJECT_VERSION = {BUILD_NUMBER};
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = "MuroCeroExtension/Info.plist";
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
@@ -218,9 +244,9 @@ EXT_COMMON = """\
 					"@executable_path/../../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 15.0;
-				MARKETING_VERSION = 2.0.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.murocero.app.extension;
-				PRODUCT_NAME = "$(TARGET_NAME)";
+				MARKETING_VERSION = {VERSION};
+				PRODUCT_BUNDLE_IDENTIFIER = com.murocero.app.extension.{cid};
+				PRODUCT_NAME = {bundle};
 				SDKROOT = auto;
 				SKIP_INSTALL = YES;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx";
@@ -252,20 +278,24 @@ def xc_config_list(obj: Obj, debug: Obj, release: Obj) -> str:
 \t\t}};"""
 
 
+def group(obj: Obj, children: list[Obj], path: str | None = None, name: str | None = None) -> str:
+    child_lines = "\n".join(f"\t\t\t\t{c.id} /* {c.comment} */," for c in children)
+    parts = [f"\t\t{obj.id} /* {obj.comment} */ = {{", "\t\t\tisa = PBXGroup;", "\t\t\tchildren = (", child_lines, "\t\t\t);"]
+    if name:
+        parts.append(f"\t\t\tname = {q(name)};")
+    if path is not None:
+        parts.append(f"\t\t\tpath = {q(path)};")
+    parts.append('\t\t\tsourceTree = "<group>";')
+    parts.append("\t\t};")
+    return "\n".join(parts)
+
+
 # MARK: - Emit
 
-lines: list[str] = []
-lines.append("// !$*UTF8*$!")
-lines.append("{")
-lines.append("\tarchiveVersion = 1;")
-lines.append("\tclasses = {")
-lines.append("\t};")
-lines.append("\tobjectVersion = 56;")
-lines.append("\tobjects = {")
+lines: list[str] = ["// !$*UTF8*$!", "{", "\tarchiveVersion = 1;", "\tclasses = {", "\t};", "\tobjectVersion = 56;", "\tobjects = {"]
 
 # PBXBuildFile
-lines.append("")
-lines.append("/* Begin PBXBuildFile section */")
+lines += ["", "/* Begin PBXBuildFile section */"]
 for target, phase, key, comment, settings in BUILD_FILES:
     obj = build_obj[(target, phase, key)]
     extra = f" {settings}" if settings else ""
@@ -273,23 +303,22 @@ for target, phase, key, comment, settings in BUILD_FILES:
 lines.append("/* End PBXBuildFile section */")
 
 # PBXContainerItemProxy
-lines.append("")
-lines.append("/* Begin PBXContainerItemProxy section */")
-lines.append(f"""\t\t{proxy.id} /* PBXContainerItemProxy */ = {{
+lines += ["", "/* Begin PBXContainerItemProxy section */"]
+for cid, bundle, _ in CATEGORIES:
+    proxy = proxies[cid]
+    lines.append(f"""\t\t{proxy.id} /* PBXContainerItemProxy */ = {{
 \t\t\tisa = PBXContainerItemProxy;
 \t\t\tcontainerPortal = {project.id} /* Project object */;
 \t\t\tproxyType = 1;
-\t\t\tremoteGlobalIDString = {ext_target.id};
-\t\t\tremoteInfo = MuroCeroExtension;
+\t\t\tremoteGlobalIDString = {ext_targets[cid].id};
+\t\t\tremoteInfo = {bundle};
 \t\t}};""")
 lines.append("/* End PBXContainerItemProxy section */")
 
 # PBXCopyFilesBuildPhase
 embed_builds = [build_obj[(e[0], e[1], e[2])] for e in BUILD_FILES if e[1] == "Embed Foundation Extensions"]
-lines.append("")
-lines.append("/* Begin PBXCopyFilesBuildPhase section */")
 embed_files = "\n".join(f"\t\t\t\t{obj.id} /* {obj.comment} */," for obj in embed_builds)
-lines.append(f"""\t\t{phases['app.Embed'].id} /* Embed Foundation Extensions */ = {{
+lines += ["", "/* Begin PBXCopyFilesBuildPhase section */", f"""\t\t{phases['app.Embed'].id} /* Embed Foundation Extensions */ = {{
 \t\t\tisa = PBXCopyFilesBuildPhase;
 \t\t\tbuildActionMask = 2147483647;
 \t\t\tdstPath = "";
@@ -299,22 +328,19 @@ lines.append(f"""\t\t{phases['app.Embed'].id} /* Embed Foundation Extensions */ 
 \t\t\t);
 \t\t\tname = "Embed Foundation Extensions";
 \t\t\trunOnlyForDeploymentPostprocessing = 0;
-\t\t}};""")
-lines.append("/* End PBXCopyFilesBuildPhase section */")
+\t\t}};""", "/* End PBXCopyFilesBuildPhase section */"]
 
 # PBXFileReference
-lines.append("")
-lines.append("/* Begin PBXFileReference section */")
+lines += ["", "/* Begin PBXFileReference section */"]
 for key, (path, ftype, tree, comment) in FILE_REFS.items():
     obj = file_obj[key]
-    extra = " includeInIndex = 0;" if key in ("app", "ext") else ""
+    extra = " includeInIndex = 0;" if key in ("app",) or key.startswith("extprod:") else ""
     lines.append(f"\t\t{obj.id} /* {comment} */ = {{isa = PBXFileReference;{extra} lastKnownFileType = {q(ftype) if '.' in ftype or ftype == 'folder' else ftype}; path = {q(path)}; sourceTree = {q(tree)}; }};")
 lines.append("/* End PBXFileReference section */")
 
 # PBXFrameworksBuildPhase
-lines.append("")
-lines.append("/* Begin PBXFrameworksBuildPhase section */")
-for key in ("app.Frameworks", "ext.Frameworks"):
+lines += ["", "/* Begin PBXFrameworksBuildPhase section */"]
+for key in ["app.Frameworks"] + [f"ext:{cid}.Frameworks" for cid, _, _ in CATEGORIES]:
     obj = phases[key]
     lines.append(f"""\t\t{obj.id} /* Frameworks */ = {{
 \t\t\tisa = PBXFrameworksBuildPhase;
@@ -326,69 +352,36 @@ for key in ("app.Frameworks", "ext.Frameworks"):
 lines.append("/* End PBXFrameworksBuildPhase section */")
 
 # PBXGroup
-app_group_children = [
-    app_src_group,
-    file_obj["WebUI"],
-    file_obj["app-Info.plist"],
-]
-app_src_children = [
-    file_obj["MuroCeroApp.swift"],
-    file_obj["ContentView.swift"],
-    file_obj["WebView.swift"],
-    file_obj["NativeBridge.swift"],
-    file_obj["StoreKitManager.swift"],
-    file_obj["SharedConfig.swift"],
-    file_obj["Assets.xcassets"],
-    file_obj["app-iOS.entitlements"],
-    file_obj["app-macOS.entitlements"],
-]
+app_group_children = [app_src_group, file_obj["WebUI"], file_obj["app-Info.plist"]]
+app_src_children = [file_obj[name] for name in ("MuroCeroApp.swift", "ContentView.swift", "WebView.swift", "NativeBridge.swift", "StoreKitManager.swift", "SharedConfig.swift")]
+app_src_children += [file_obj["Assets.xcassets"], file_obj["app-iOS.entitlements"], file_obj["app-macOS.entitlements"]]
 ext_group_children = [
     file_obj["SafariWebExtensionHandler.swift"],
     file_obj["ext-Info.plist"],
     file_obj["ext-iOS.entitlements"],
     file_obj["ext-macOS.entitlements"],
-    ext_resources_group,
+    shared_res_group,
+    extensions_group,
 ]
-ext_resources_children = [
-    file_obj["manifest.json"],
-    file_obj["background.js"],
-    file_obj["glob:_locales"],
-    file_obj["glob:content"],
-    file_obj["glob:generated"],
-    file_obj["glob:icons"],
-    file_obj["glob:popup"],
-    file_obj["glob:rules"],
-]
+shared_res_children = [file_obj[key] for key in ("background.js", "shared:_locales", "shared:content", "shared:popup", "shared:icons")]
+products_children = [file_obj["app"]] + [file_obj[f"extprod:{cid}"] for cid, _, _ in CATEGORIES]
 
-
-def group(obj: Obj, name: str | None, children: list[Obj], path: str | None = None, source_tree: str | None = None) -> str:
-    child_lines = "\n".join(f"\t\t\t\t{c.id} /* {c.comment} */," for c in children)
-    parts = [f"\t\t{obj.id} /* {obj.comment} */ = {{", "\t\t\tisa = PBXGroup;", "\t\t\tchildren = (", child_lines, "\t\t\t);"]
-    if name and obj.comment == "Main":
-        parts.append("\t\t\tname = Main;")
-    if path is not None:
-        parts.append(f"\t\t\tpath = {q(path)};")
-    if source_tree is not None:
-        parts.append(f"\t\t\tsourceTree = {source_tree};")
-    else:
-        parts.append('\t\t\tsourceTree = "<group>";')
-    parts.append("\t\t};")
-    return "\n".join(parts)
-
-
-lines.append("")
-lines.append("/* Begin PBXGroup section */")
-lines.append(group(main_group, "Main", [app_group, ext_group, products_group]))
-lines.append(group(products_group, "Products", [file_obj["app"], file_obj["ext"]], path="Products"))
-lines.append(group(app_group, "MuroCero", app_group_children, path="MuroCero"))
-lines.append(group(app_src_group, "App", app_src_children, path="App"))
-lines.append(group(ext_group, "MuroCeroExtension", ext_group_children, path="MuroCeroExtension"))
-lines.append(group(ext_resources_group, "Resources", ext_resources_children, path="Resources"))
+lines += ["", "/* Begin PBXGroup section */"]
+lines.append(group(main_group, [app_group, ext_group, products_group], name="Main"))
+lines.append(group(products_group, products_children, path="Products"))
+lines.append(group(app_group, app_group_children, path="MuroCero"))
+lines.append(group(app_src_group, app_src_children, path="App"))
+lines.append(group(ext_group, ext_group_children, path="MuroCeroExtension"))
+lines.append(group(shared_res_group, shared_res_children, path="Resources"))
+lines.append(group(extensions_group, [category_groups[cid] for cid, _, _ in CATEGORIES], path="Extensions"))
+for cid, _, _ in CATEGORIES:
+    children = [file_obj[f"{cid}:manifest.json"], file_obj[f"{cid}:generated"], file_obj[f"{cid}:rules"]]
+    lines.append(group(category_groups[cid], children, path=f"{cid}/Resources"))
 lines.append("/* End PBXGroup section */")
 
 # PBXNativeTarget
-lines.append("")
-lines.append("/* Begin PBXNativeTarget section */")
+lines += ["", "/* Begin PBXNativeTarget section */"]
+app_deps = "\n".join(f"\t\t\t\t{dependencies[cid].id} /* PBXTargetDependency */," for cid, _, _ in CATEGORIES)
 lines.append(f"""\t\t{app_target.id} /* MuroCero */ = {{
 \t\t\tisa = PBXNativeTarget;
 \t\t\tbuildConfigurationList = {app_list.id} /* {app_list.comment} */;
@@ -401,48 +394,48 @@ lines.append(f"""\t\t{app_target.id} /* MuroCero */ = {{
 \t\t\tbuildRules = (
 \t\t\t);
 \t\t\tdependencies = (
-\t\t\t\t{dependency.id} /* PBXTargetDependency */,
+{app_deps}
 \t\t\t);
 \t\t\tname = MuroCero;
 \t\t\tproductName = MuroCero;
 \t\t\tproductReference = {file_obj['app'].id} /* MuroCero.app */;
 \t\t\tproductType = "com.apple.product-type.application";
 \t\t}};""")
-lines.append(f"""\t\t{ext_target.id} /* MuroCeroExtension */ = {{
+for cid, bundle, _ in CATEGORIES:
+    target = ext_targets[cid]
+    lines.append(f"""\t\t{target.id} /* {bundle} */ = {{
 \t\t\tisa = PBXNativeTarget;
-\t\t\tbuildConfigurationList = {ext_list.id} /* {ext_list.comment} */;
+\t\t\tbuildConfigurationList = {ext_lists[cid].id} /* {ext_lists[cid].comment} */;
 \t\t\tbuildPhases = (
-\t\t\t\t{phases['ext.Sources'].id} /* Sources */,
-\t\t\t\t{phases['ext.Frameworks'].id} /* Frameworks */,
-\t\t\t\t{phases['ext.Resources'].id} /* Resources */,
+\t\t\t\t{phases[f'ext:{cid}.Sources'].id} /* Sources */,
+\t\t\t\t{phases[f'ext:{cid}.Frameworks'].id} /* Frameworks */,
+\t\t\t\t{phases[f'ext:{cid}.Resources'].id} /* Resources */,
 \t\t\t);
 \t\t\tbuildRules = (
 \t\t\t);
 \t\t\tdependencies = (
 \t\t\t);
-\t\t\tname = MuroCeroExtension;
-\t\t\tproductName = MuroCeroExtension;
-\t\t\tproductReference = {file_obj['ext'].id} /* MuroCeroExtension.appex */;
+\t\t\tname = {bundle};
+\t\t\tproductName = {bundle};
+\t\t\tproductReference = {file_obj[f'extprod:{cid}'].id} /* {bundle}.appex */;
 \t\t\tproductType = "com.apple.product-type.app-extension";
 \t\t}};""")
 lines.append("/* End PBXNativeTarget section */")
 
 # PBXProject
-lines.append("")
-lines.append("/* Begin PBXProject section */")
-lines.append(f"""\t\t{project.id} /* Project object */ = {{
+target_attrs = "\n".join(
+    f"\t\t\t\t\t{target.id} = {{\n\t\t\t\t\t\tCreatedOnToolsVersion = 15.4;\n\t\t\t\t\t}};"
+    for target in [app_target] + [ext_targets[cid] for cid, _, _ in CATEGORIES]
+)
+targets_list = "\n".join(f"\t\t\t\t{target.id} /* {target.comment} */," for target in [app_target] + [ext_targets[cid] for cid, _, _ in CATEGORIES])
+lines += ["", "/* Begin PBXProject section */", f"""\t\t{project.id} /* Project object */ = {{
 \t\t\tisa = PBXProject;
 \t\t\tattributes = {{
 \t\t\t\tBuildIndependentTargetsInParallel = 1;
 \t\t\t\tLastSwiftUpdateCheck = 1540;
 \t\t\t\tLastUpgradeCheck = 1540;
 \t\t\t\tTargetAttributes = {{
-\t\t\t\t\t{app_target.id} = {{
-\t\t\t\t\t\tCreatedOnToolsVersion = 15.4;
-\t\t\t\t\t}};
-\t\t\t\t\t{ext_target.id} = {{
-\t\t\t\t\t\tCreatedOnToolsVersion = 15.4;
-\t\t\t\t\t}};
+{target_attrs}
 \t\t\t\t}};
 \t\t\t}};
 \t\t\tbuildConfigurationList = {project_list.id} /* {project_list.comment} */;
@@ -462,18 +455,16 @@ lines.append(f"""\t\t{project.id} /* Project object */ = {{
 \t\t\tprojectDirPath = "";
 \t\t\tprojectRoot = "";
 \t\t\ttargets = (
-\t\t\t\t{app_target.id} /* MuroCero */,
-\t\t\t\t{ext_target.id} /* MuroCeroExtension */,
+{targets_list}
 \t\t\t);
-\t\t}};""")
-lines.append("/* End PBXProject section */")
+\t\t}};""", "/* End PBXProject section */"]
 
 # PBXResourcesBuildPhase
-lines.append("")
-lines.append("/* Begin PBXResourcesBuildPhase section */")
-for key, target, phase in (("app.Resources", "app", "Resources"), ("ext.Resources", "ext", "Resources")):
+lines += ["", "/* Begin PBXResourcesBuildPhase section */"]
+for key in ["app.Resources"] + [f"ext:{cid}.Resources" for cid, _, _ in CATEGORIES]:
+    target = "app" if key == "app.Resources" else f"ext:{key.split(':')[1].split('.')[0]}"
     obj = phases[key]
-    files = [build_obj[(e[0], e[1], e[2])] for e in BUILD_FILES if e[0] == target and e[1] == phase]
+    files = [build_obj[(e[0], e[1], e[2])] for e in BUILD_FILES if e[0] == target and e[1] == "Resources"]
     file_lines = "\n".join(f"\t\t\t\t{b.id} /* {b.comment} */," for b in files)
     lines.append(f"""\t\t{obj.id} /* Resources */ = {{
 \t\t\tisa = PBXResourcesBuildPhase;
@@ -486,11 +477,11 @@ for key, target, phase in (("app.Resources", "app", "Resources"), ("ext.Resource
 lines.append("/* End PBXResourcesBuildPhase section */")
 
 # PBXSourcesBuildPhase
-lines.append("")
-lines.append("/* Begin PBXSourcesBuildPhase section */")
-for key, target, phase in (("app.Sources", "app", "Sources"), ("ext.Sources", "ext", "Sources")):
+lines += ["", "/* Begin PBXSourcesBuildPhase section */"]
+for key in ["app.Sources"] + [f"ext:{cid}.Sources" for cid, _, _ in CATEGORIES]:
+    target = "app" if key == "app.Sources" else f"ext:{key.split(':')[1].split('.')[0]}"
     obj = phases[key]
-    files = [build_obj[(e[0], e[1], e[2])] for e in BUILD_FILES if e[0] == target and e[1] == phase]
+    files = [build_obj[(e[0], e[1], e[2])] for e in BUILD_FILES if e[0] == target and e[1] == "Sources"]
     file_lines = "\n".join(f"\t\t\t\t{b.id} /* {b.comment} */," for b in files)
     lines.append(f"""\t\t{obj.id} /* Sources */ = {{
 \t\t\tisa = PBXSourcesBuildPhase;
@@ -503,37 +494,36 @@ for key, target, phase in (("app.Sources", "app", "Sources"), ("ext.Sources", "e
 lines.append("/* End PBXSourcesBuildPhase section */")
 
 # PBXTargetDependency
-lines.append("")
-lines.append("/* Begin PBXTargetDependency section */")
-lines.append(f"""\t\t{dependency.id} /* PBXTargetDependency */ = {{
+lines += ["", "/* Begin PBXTargetDependency section */"]
+for cid, bundle, _ in CATEGORIES:
+    dep = dependencies[cid]
+    lines.append(f"""\t\t{dep.id} /* PBXTargetDependency */ = {{
 \t\t\tisa = PBXTargetDependency;
-\t\t\ttarget = {ext_target.id} /* MuroCeroExtension */;
-\t\t\ttargetProxy = {proxy.id} /* PBXContainerItemProxy */;
+\t\t\ttarget = {ext_targets[cid].id} /* {bundle} */;
+\t\t\ttargetProxy = {proxies[cid].id} /* PBXContainerItemProxy */;
 \t\t}};""")
 lines.append("/* End PBXTargetDependency section */")
 
 # XCBuildConfiguration
-lines.append("")
-lines.append("/* Begin XCBuildConfiguration section */")
+lines += ["", "/* Begin XCBuildConfiguration section */"]
 lines.append(xc_build_config(configs["project.Debug"], "Debug", PROJECT_DEBUG))
 lines.append(xc_build_config(configs["project.Release"], "Release", PROJECT_RELEASE))
 lines.append(xc_build_config(configs["app.Debug"], "Debug", APP_COMMON))
 lines.append(xc_build_config(configs["app.Release"], "Release", APP_COMMON))
-lines.append(xc_build_config(configs["ext.Debug"], "Debug", EXT_COMMON))
-lines.append(xc_build_config(configs["ext.Release"], "Release", EXT_COMMON))
+for cid, bundle, display_name in CATEGORIES:
+    lines.append(xc_build_config(configs[f"ext:{cid}.Debug"], "Debug", ext_common(cid, bundle, display_name)))
+    lines.append(xc_build_config(configs[f"ext:{cid}.Release"], "Release", ext_common(cid, bundle, display_name)))
 lines.append("/* End XCBuildConfiguration section */")
 
 # XCConfigurationList
-lines.append("")
-lines.append("/* Begin XCConfigurationList section */")
+lines += ["", "/* Begin XCConfigurationList section */"]
 lines.append(xc_config_list(project_list, configs["project.Debug"], configs["project.Release"]))
 lines.append(xc_config_list(app_list, configs["app.Debug"], configs["app.Release"]))
-lines.append(xc_config_list(ext_list, configs["ext.Debug"], configs["ext.Release"]))
+for cid, _, _ in CATEGORIES:
+    lines.append(xc_config_list(ext_lists[cid], configs[f"ext:{cid}.Debug"], configs[f"ext:{cid}.Release"]))
 lines.append("/* End XCConfigurationList section */")
 
-lines.append("\t};")
-lines.append(f"\trootObject = {project.id} /* Project object */;")
-lines.append("}")
+lines += ["\t};", f"\trootObject = {project.id} /* Project object */;", "}"]
 
 PROJECT_DIR.mkdir(parents=True, exist_ok=True)
 PBXPROJ.write_text("\n".join(lines) + "\n", encoding="utf-8")
@@ -541,6 +531,26 @@ PBXPROJ.write_text("\n".join(lines) + "\n", encoding="utf-8")
 # MARK: - Shared scheme
 
 SCHEME_DIR.mkdir(parents=True, exist_ok=True)
+build_entries = []
+for target, buildable_name, blueprint_name in [(app_target, "MuroCero.app", "MuroCero")] + [
+    (ext_targets[cid], f"{bundle}.appex", bundle) for cid, bundle, _ in CATEGORIES
+]:
+    build_entries.append(f"""         <BuildActionEntry
+            buildForTesting = "YES"
+            buildForRunning = "YES"
+            buildForProfiling = "YES"
+            buildForArchiving = "YES"
+            buildForAnalyzing = "YES">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "{target.id}"
+               BuildableName = "{buildable_name}"
+               BlueprintName = "{blueprint_name}"
+               ReferencedContainer = "container:MuroCero.xcodeproj">
+            </BuildableReference>
+         </BuildActionEntry>""")
+build_entries_text = "\n".join(build_entries)
+
 SCHEME.write_text(f"""<?xml version="1.0" encoding="UTF-8"?>
 <Scheme
    LastUpgradeVersion = "1540"
@@ -549,34 +559,7 @@ SCHEME.write_text(f"""<?xml version="1.0" encoding="UTF-8"?>
       parallelizeBuildables = "YES"
       buildImplicitDependencies = "YES">
       <BuildActionEntries>
-         <BuildActionEntry
-            buildForTesting = "YES"
-            buildForRunning = "YES"
-            buildForProfiling = "YES"
-            buildForArchiving = "YES"
-            buildForAnalyzing = "YES">
-            <BuildableReference
-               BuildableIdentifier = "primary"
-               BlueprintIdentifier = "{app_target.id}"
-               BuildableName = "MuroCero.app"
-               BlueprintName = "MuroCero"
-               ReferencedContainer = "container:MuroCero.xcodeproj">
-            </BuildableReference>
-         </BuildActionEntry>
-         <BuildActionEntry
-            buildForTesting = "YES"
-            buildForRunning = "YES"
-            buildForProfiling = "YES"
-            buildForArchiving = "YES"
-            buildForAnalyzing = "YES">
-            <BuildableReference
-               BuildableIdentifier = "primary"
-               BlueprintIdentifier = "{ext_target.id}"
-               BuildableName = "MuroCeroExtension.appex"
-               BlueprintName = "MuroCeroExtension"
-               ReferencedContainer = "container:MuroCero.xcodeproj">
-            </BuildableReference>
-         </BuildActionEntry>
+{build_entries_text}
       </BuildActionEntries>
    </BuildAction>
    <TestAction

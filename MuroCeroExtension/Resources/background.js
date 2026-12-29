@@ -22,7 +22,7 @@ const MAX_SELECTORS_PER_PAGE = 14_000;
 const MAX_GENERIC_PER_PAGE = 9_000;
 // Give generic cosmetics to the categories that actually need them. Ads and
 // annoyances carry most generic selectors; trackers and social lists are small.
-const GENERIC_BUDGET = { ads: 4_200, trackers: 700, social: 250, annoyances: 2_800, malicious: 100, plus: 950 };
+const GENERIC_BUDGET = { general: 4_200, privacy: 700, social: 250, other: 2_800, custom: 400, security: 100, plus: 950 };
 const TELEMETRY_KEYS = [
   "wallsRemoved",
   "scrollRestored",
@@ -35,11 +35,13 @@ const TELEMETRY_KEYS = [
 const BLOCK_KEYS = ["blockedAds", "blockedTrackers", "blockedMalicious", "blockedSocial", "blockedAnnoyances"];
 
 const CATEGORY_SETTING = {
-  ads: "blockAds",
-  trackers: "blockTrackers",
+  general: "blockAds",
+  privacy: "blockTrackers",
   social: "blockSocial",
-  annoyances: "blockAnnoyances",
-  malicious: "blockTrackers",
+  other: "blockAnnoyances",
+  custom: "blockCustom",
+  security: "blockSecurity",
+  plus: "plusActive",
 };
 
 const DEFAULT_CONFIG = {
@@ -49,6 +51,8 @@ const DEFAULT_CONFIG = {
   blockTrackers: true,
   blockSocial: true,
   blockAnnoyances: true,
+  blockCustom: true,
+  blockSecurity: true,
   bypassEnabled: true,
   bypassAdvanced: true,
   removeModals: true,
@@ -75,6 +79,8 @@ function normaliseConfig(raw) {
   config.blockTrackers = config.blockTrackers !== false;
   config.blockSocial = config.blockSocial !== false;
   config.blockAnnoyances = config.blockAnnoyances !== false;
+  config.blockCustom = config.blockCustom !== false;
+  config.blockSecurity = config.blockSecurity !== false;
   config.bypassEnabled = config.bypassEnabled !== false;
   config.removeModals = config.removeModals !== false;
   config.restoreScroll = config.restoreScroll !== false;
@@ -89,6 +95,12 @@ function normaliseConfig(raw) {
 
 function publicConfig(config) {
   return {
+    blockAds: config.blockAds,
+    blockTrackers: config.blockTrackers,
+    blockSocial: config.blockSocial,
+    blockAnnoyances: config.blockAnnoyances,
+    blockCustom: config.blockCustom,
+    blockSecurity: config.blockSecurity,
     bypassEnabled: config.bypassEnabled,
     bypassAdvanced: config.bypassAdvanced,
     removeModals: config.removeModals,
@@ -96,7 +108,25 @@ function publicConfig(config) {
     countCleaned: config.countCleaned,
     plusActive: config.plusActive,
     viewMode: config.viewMode,
+    extensionStates: config.extensionStates && typeof config.extensionStates === "object" ? config.extensionStates : {},
+    dnsActive: typeof config.dnsActive === "boolean" ? config.dnsActive : null,
   };
+}
+
+function parseObject(text) {
+  if (text && typeof text === "object") return text;
+  if (typeof text !== "string" || !text.trim()) return null;
+  try {
+    const value = JSON.parse(text);
+    return value && typeof value === "object" ? value : null;
+  } catch (_error) {
+    return null;
+  }
+}
+
+function settingsForNative(config) {
+  const { extensionStates, dnsActive, ...rest } = config;
+  return rest;
 }
 
 async function nativeRequest(type, payload = {}) {
@@ -153,6 +183,11 @@ async function refreshConfig({ force = false } = {}) {
         // Keep the previous valid settings.
       }
     }
+    // The app writes these two values to the shared App Group so every
+    // extension popup can warn when a category is off in Safari.
+    const sharedStates = parseObject(native.extensionStates);
+    if (sharedStates) config.extensionStates = sharedStates;
+    if (typeof native.dnsActive === "boolean") config.dnsActive = native.dnsActive;
   }
 
   cachedConfig = normaliseConfig(config);
@@ -437,6 +472,7 @@ async function getConfigForContent(hostname) {
   const cosmetic = cosmeticForHost(hostname, config);
   return {
     ok: true,
+    extensionCategory: RULES_INDEX.extensionCategory || "general",
     config: publicConfig(config),
     cosmetic: cosmetic.selectors,
     cosmeticGroups: cosmetic.groups,
@@ -448,12 +484,18 @@ async function updateConfig(patch) {
   // Use the cached config so a toggle answers at once. The native sync runs in
   // the background and must never block the popup.
   const current = cachedConfig || (await refreshConfig());
-  const merged = normaliseConfig({ ...current, ...(patch && typeof patch === "object" ? patch : {}), plusActive: current.plusActive });
+  const merged = normaliseConfig({
+    ...current,
+    ...(patch && typeof patch === "object" ? patch : {}),
+    plusActive: current.plusActive,
+    extensionStates: current.extensionStates,
+    dnsActive: current.dnsActive,
+  });
   cachedConfig = merged;
   configFetchedAt = Date.now();
   await storageSet({ config: merged });
   queueApplyRulesets(merged);
-  void nativeRequest("saveSettings", { settings: JSON.stringify(merged) });
+  void nativeRequest("saveSettings", { settings: JSON.stringify(settingsForNative(merged)) });
   return merged;
 }
 
@@ -464,6 +506,9 @@ async function handleMessage(message) {
       return getConfigForContent(message.hostname);
     case "telemetry":
       await recordTelemetry(message.stats);
+      return { ok: true };
+    case "heartbeat":
+      void nativeRequest("heartbeat");
       return { ok: true };
     case "getState": {
       // Reply at once from the stored config; collectStats uses the cached copy

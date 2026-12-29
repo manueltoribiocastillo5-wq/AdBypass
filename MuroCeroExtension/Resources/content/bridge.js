@@ -14,7 +14,8 @@
 
   const MAIN_SOURCE = "murocero-main";
   const BRIDGE_SOURCE = "murocero-bridge";
-  const STYLE_ATTR = "data-mc-style";
+  let extensionCategory = "general";
+  const styleAttr = () => `data-mc-style-${extensionCategory}`;
   const WALL_STYLE_ATTR = "data-mc-wall-style";
   const WALL_SELECTORS = [
     '[id*="adblock-wall" i]',
@@ -94,6 +95,9 @@
   }
 
   function applyWallCss() {
+    // Only the General extension carries the anti-detect userscript. Other
+    // extensions must not inject the wall CSS a second time.
+    if (extensionCategory !== "general") return;
     const enabled = currentConfig.bypassEnabled !== false && currentConfig.removeModals !== false;
     const host = document.head || document.documentElement;
     if (!host) return;
@@ -172,11 +176,12 @@
     appliedCss = css;
 
     try {
-      let style = document.querySelector(`style[${STYLE_ATTR}]`);
+      const attr = styleAttr();
+      let style = document.querySelector(`style[${attr}]`);
       if (!style) {
         if (!css) return;
         style = document.createElement("style");
-        style.setAttribute(STYLE_ATTR, "cosmetic");
+        style.setAttribute(attr, extensionCategory);
         host.appendChild(style);
       }
       style.textContent = css;
@@ -201,6 +206,7 @@
     if (!response || !response.ok) return;
 
     const config = response.config || {};
+    extensionCategory = typeof response.extensionCategory === "string" && response.extensionCategory ? response.extensionCategory : "general";
     currentConfig = {
       bypassEnabled: config.bypassEnabled !== false,
       removeModals: config.removeModals !== false,
@@ -239,6 +245,12 @@
     },
     false,
   );
+
+  // Keep each extension heartbeat fresh while the page is visible, so the app
+  // can tell when a category stops running in Safari.
+  setInterval(() => {
+    if (document.visibilityState === "visible") send({ type: "heartbeat" });
+  }, 45_000);
 
   window.addEventListener("pagehide", flushTelemetry, true);
   document.addEventListener("visibilitychange", () => {

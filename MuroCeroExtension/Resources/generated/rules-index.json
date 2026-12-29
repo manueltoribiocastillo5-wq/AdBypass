@@ -1,132 +1,44 @@
 {
-  "version": "2.0.0",
+  "version": "2.0.1",
+  "extensionCategory": "general",
   "maxRulesPerFile": 25000,
   "categories": {
-    "ads": {
+    "general": {
       "free": true,
       "rules": 57174,
       "cosmetic": 29434,
       "total": 86608,
       "chunks": [
         {
-          "id": "ads_1",
-          "path": "rules/ads_1.json",
+          "id": "general_1",
+          "path": "rules/general_1.json",
           "rules": 25000,
           "startId": 1,
           "endId": 25000
         },
         {
-          "id": "ads_2",
-          "path": "rules/ads_2.json",
+          "id": "general_2",
+          "path": "rules/general_2.json",
           "rules": 25000,
           "startId": 25001,
           "endId": 50000
         },
         {
-          "id": "ads_3",
-          "path": "rules/ads_3.json",
+          "id": "general_3",
+          "path": "rules/general_3.json",
           "rules": 7174,
           "startId": 50001,
           "endId": 57174
         }
       ]
-    },
-    "trackers": {
-      "free": true,
-      "rules": 53992,
-      "cosmetic": 2,
-      "total": 53994,
-      "chunks": [
-        {
-          "id": "trackers_1",
-          "path": "rules/trackers_1.json",
-          "rules": 25000,
-          "startId": 57175,
-          "endId": 82174
-        },
-        {
-          "id": "trackers_2",
-          "path": "rules/trackers_2.json",
-          "rules": 25000,
-          "startId": 82175,
-          "endId": 107174
-        },
-        {
-          "id": "trackers_3",
-          "path": "rules/trackers_3.json",
-          "rules": 3992,
-          "startId": 107175,
-          "endId": 111166
-        }
-      ]
-    },
-    "social": {
-      "free": true,
-      "rules": 24,
-      "cosmetic": 15,
-      "total": 39,
-      "chunks": [
-        {
-          "id": "social_1",
-          "path": "rules/social_1.json",
-          "rules": 24,
-          "startId": 111167,
-          "endId": 111190
-        }
-      ]
-    },
-    "annoyances": {
-      "free": true,
-      "rules": 2349,
-      "cosmetic": 55860,
-      "total": 58209,
-      "chunks": [
-        {
-          "id": "annoyances_1",
-          "path": "rules/annoyances_1.json",
-          "rules": 2349,
-          "startId": 111191,
-          "endId": 113539
-        }
-      ]
-    },
-    "malicious": {
-      "free": true,
-      "rules": 12443,
-      "cosmetic": 0,
-      "total": 12443,
-      "chunks": [
-        {
-          "id": "malicious_1",
-          "path": "rules/malicious_1.json",
-          "rules": 12443,
-          "startId": 113540,
-          "endId": 125982
-        }
-      ]
-    },
-    "plus": {
-      "free": false,
-      "rules": 316,
-      "cosmetic": 40,
-      "total": 356,
-      "chunks": [
-        {
-          "id": "plus_1",
-          "path": "rules/plus_1.json",
-          "rules": 316,
-          "startId": 125983,
-          "endId": 126298
-        }
-      ]
     }
   },
   "totals": {
-    "network": 126298,
-    "cosmetic": 85351,
-    "free": 211293,
-    "plus": 356,
-    "freeNetwork": 125982,
-    "plusNetwork": 316
+    "network": 57174,
+    "cosmetic": 29434,
+    "free": 86608,
+    "plus": 0,
+    "freeNetwork": 57174,
+    "plusNetwork": 0
   }
 }

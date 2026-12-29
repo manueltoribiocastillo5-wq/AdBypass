@@ -1,9 +1,9 @@
 {
   "manifest_version": 3,
-  "name": "__MSG_extensionName__",
-  "short_name": "MuroCero",
-  "description": "__MSG_extensionDescription__",
-  "version": "2.0.0",
+  "name": "MuroCero General",
+  "short_name": "General",
+  "description": "MuroCero General: bloquea anuncios y contenido patrocinado con reglas nativas de Safari.",
+  "version": "2.0.1",
   "default_locale": "es",
   "icons": {
     "16": "icons/icon-16.png",
@@ -15,7 +15,7 @@
     "512": "icons/icon-512.png"
   },
   "action": {
-    "default_title": "__MSG_actionTitle__",
+    "default_title": "MuroCero General",
     "default_popup": "popup/popup.html",
     "default_icon": {
       "16": "icons/icon-16.png",
@@ -65,54 +65,19 @@
   "declarative_net_request": {
     "rule_resources": [
       {
-        "id": "ads_1",
+        "id": "general_1",
         "enabled": true,
-        "path": "rules/ads_1.json"
+        "path": "rules/general_1.json"
       },
       {
-        "id": "ads_2",
+        "id": "general_2",
         "enabled": true,
-        "path": "rules/ads_2.json"
+        "path": "rules/general_2.json"
       },
       {
-        "id": "ads_3",
+        "id": "general_3",
         "enabled": true,
-        "path": "rules/ads_3.json"
-      },
-      {
-        "id": "trackers_1",
-        "enabled": true,
-        "path": "rules/trackers_1.json"
-      },
-      {
-        "id": "trackers_2",
-        "enabled": true,
-        "path": "rules/trackers_2.json"
-      },
-      {
-        "id": "trackers_3",
-        "enabled": true,
-        "path": "rules/trackers_3.json"
-      },
-      {
-        "id": "social_1",
-        "enabled": true,
-        "path": "rules/social_1.json"
-      },
-      {
-        "id": "annoyances_1",
-        "enabled": true,
-        "path": "rules/annoyances_1.json"
-      },
-      {
-        "id": "malicious_1",
-        "enabled": true,
-        "path": "rules/malicious_1.json"
-      },
-      {
-        "id": "plus_1",
-        "enabled": false,
-        "path": "rules/plus_1.json"
+        "path": "rules/general_3.json"
       }
     ]
   }

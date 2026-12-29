@@ -68,12 +68,14 @@ jobs:
           APP="build/MuroCero-macOS.xcarchive/Products/Applications/MuroCero.app"
           test -d "$APP"
           test -f "$APP/Contents/Resources/WebUI/index.html"
-          test -d "$APP/Contents/PlugIns/MuroCeroExtension.appex"
-          test -f "$APP/Contents/PlugIns/MuroCeroExtension.appex/Contents/Resources/manifest.json"
-
-          codesign --force --sign - --timestamp=none \
-            --entitlements MuroCeroExtension/MuroCeroExtension-macOS.entitlements \
-            "$APP/Contents/PlugIns/MuroCeroExtension.appex"
+          test -f "$APP/Contents/Resources/WebUI/murocero-adguard-dns.mobileconfig"
+          for EXT in MuroCeroGeneral MuroCeroOther MuroCeroCustom MuroCeroPrivacy MuroCeroSocial MuroCeroSecurity; do
+            test -d "$APP/Contents/PlugIns/$EXT.appex"
+            test -f "$APP/Contents/PlugIns/$EXT.appex/Contents/Resources/manifest.json"
+            codesign --force --sign - --timestamp=none \
+              --entitlements MuroCeroExtension/MuroCeroExtension-macOS.entitlements \
+              "$APP/Contents/PlugIns/$EXT.appex"
+          done
           codesign --force --sign - --timestamp=none \
             --entitlements MuroCero/App/MuroCero-macOS.entitlements \
             "$APP"
@@ -103,8 +105,11 @@ jobs:
           APP="build/MuroCero-iOS.xcarchive/Products/Applications/MuroCero.app"
           test -d "$APP"
           test -f "$APP/WebUI/index.html"
-          test -d "$APP/PlugIns/MuroCeroExtension.appex"
-          test -f "$APP/PlugIns/MuroCeroExtension.appex/manifest.json"
+          test -f "$APP/WebUI/murocero-adguard-dns.mobileconfig"
+          for EXT in MuroCeroGeneral MuroCeroOther MuroCeroCustom MuroCeroPrivacy MuroCeroSocial MuroCeroSecurity; do
+            test -d "$APP/PlugIns/$EXT.appex"
+            test -f "$APP/PlugIns/$EXT.appex/manifest.json"
+          done
 
           rm -rf out/ipa
           mkdir -p out/ipa/Payload
@@ -155,4 +160,5 @@ jobs:
           gh release upload "$RELEASE_TAG" \
             "out/MuroCero-$VERSION-macos.dmg" \
             "out/MuroCero-$VERSION-ios.ipa" \
+            "docs/murocero-adguard-dns.mobileconfig" \
             --clobber --repo "$GITHUB_REPOSITORY"

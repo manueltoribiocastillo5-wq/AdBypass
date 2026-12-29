@@ -28,9 +28,79 @@
             buildForAnalyzing = "YES">
             <BuildableReference
                BuildableIdentifier = "primary"
-               BlueprintIdentifier = "3B349027366F684A61204B00"
-               BuildableName = "MuroCeroExtension.appex"
-               BlueprintName = "MuroCeroExtension"
+               BlueprintIdentifier = "6AEE2E053DFEAB641D6623C8"
+               BuildableName = "MuroCeroGeneral.appex"
+               BlueprintName = "MuroCeroGeneral"
+               ReferencedContainer = "container:MuroCero.xcodeproj">
+            </BuildableReference>
+         </BuildActionEntry>
+         <BuildActionEntry
+            buildForTesting = "YES"
+            buildForRunning = "YES"
+            buildForProfiling = "YES"
+            buildForArchiving = "YES"
+            buildForAnalyzing = "YES">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "2CDE7B4CBA6FD27002B87956"
+               BuildableName = "MuroCeroOther.appex"
+               BlueprintName = "MuroCeroOther"
+               ReferencedContainer = "container:MuroCero.xcodeproj">
+            </BuildableReference>
+         </BuildActionEntry>
+         <BuildActionEntry
+            buildForTesting = "YES"
+            buildForRunning = "YES"
+            buildForProfiling = "YES"
+            buildForArchiving = "YES"
+            buildForAnalyzing = "YES">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "349A67C34E0845ABEBFFBB6A"
+               BuildableName = "MuroCeroCustom.appex"
+               BlueprintName = "MuroCeroCustom"
+               ReferencedContainer = "container:MuroCero.xcodeproj">
+            </BuildableReference>
+         </BuildActionEntry>
+         <BuildActionEntry
+            buildForTesting = "YES"
+            buildForRunning = "YES"
+            buildForProfiling = "YES"
+            buildForArchiving = "YES"
+            buildForAnalyzing = "YES">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "8D52F992BE51513AE64BAD84"
+               BuildableName = "MuroCeroPrivacy.appex"
+               BlueprintName = "MuroCeroPrivacy"
+               ReferencedContainer = "container:MuroCero.xcodeproj">
+            </BuildableReference>
+         </BuildActionEntry>
+         <BuildActionEntry
+            buildForTesting = "YES"
+            buildForRunning = "YES"
+            buildForProfiling = "YES"
+            buildForArchiving = "YES"
+            buildForAnalyzing = "YES">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "0A17C55A5AB9D71A0EE1DD39"
+               BuildableName = "MuroCeroSocial.appex"
+               BlueprintName = "MuroCeroSocial"
+               ReferencedContainer = "container:MuroCero.xcodeproj">
+            </BuildableReference>
+         </BuildActionEntry>
+         <BuildActionEntry
+            buildForTesting = "YES"
+            buildForRunning = "YES"
+            buildForProfiling = "YES"
+            buildForArchiving = "YES"
+            buildForAnalyzing = "YES">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "BEC77FB450D174B6E8FFB3C6"
+               BuildableName = "MuroCeroSecurity.appex"
+               BlueprintName = "MuroCeroSecurity"
                ReferencedContainer = "container:MuroCero.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>

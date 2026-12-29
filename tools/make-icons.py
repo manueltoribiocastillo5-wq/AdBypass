@@ -1,6 +1,10 @@
 #!/usr/bin/env python3
 """Generate every MuroCero PNG icon from a small vector description.
 
+The mark is MuroCero's own: a clean silver shield with an open doorway cut out
+of its base (MuroCero = zero wall) over a deep ink squircle with a cool rim
+light and a small cyan dot. No Apple assets are copied.
+
 Pure standard library (no Pillow / ImageMagick needed). Run from the repo root:
 
     python3 tools/make-icons.py
@@ -17,42 +21,30 @@ ROOT = Path(__file__).resolve().parent.parent
 EXTENSION_ICONS = ROOT / "MuroCeroExtension" / "Resources" / "icons"
 APP_ICONSET = ROOT / "MuroCero" / "App" / "Assets.xcassets" / "AppIcon.appiconset"
 
-# Same palette as the in-app logo (icons.js).
-BLUE_A = (10, 132, 255)
-BLUE_B = (94, 92, 230)
-SHELL_A = (52, 199, 255)
-SHELL_B = (118, 100, 255)
-WHITE = (255, 255, 255)
-BAR_A = (10, 132, 255)
-BAR_B = (59, 130, 246)
+INK_A = (20, 38, 62)
+INK_B = (9, 20, 34)
+INK_C = (9, 68, 66)
+SHIELD_TOP = (255, 255, 255)
+SHIELD_BOTTOM = (207, 228, 249)
+CYAN = (90, 200, 250)
 
 SHIELD = [
-    (0.500, 0.185),
-    (0.575, 0.198),
-    (0.640, 0.220),
-    (0.690, 0.250),
-    (0.690, 0.455),
-    (0.678, 0.550),
-    (0.642, 0.648),
-    (0.580, 0.728),
-    (0.500, 0.805),
-    (0.420, 0.728),
-    (0.358, 0.648),
-    (0.322, 0.550),
-    (0.310, 0.455),
-    (0.310, 0.250),
-    (0.360, 0.220),
-    (0.425, 0.198),
-]
-
-BARS_REGULAR = [
-    (0.405, 0.342, 0.595, 0.386),
-    (0.405, 0.434, 0.595, 0.478),
-    (0.405, 0.526, 0.595, 0.570),
-]
-BARS_SMALL = [
-    (0.400, 0.352, 0.600, 0.422),
-    (0.400, 0.500, 0.600, 0.570),
+    (0.500, 0.140),
+    (0.600, 0.170),
+    (0.700, 0.205),
+    (0.780, 0.240),
+    (0.780, 0.460),
+    (0.755, 0.580),
+    (0.695, 0.690),
+    (0.610, 0.790),
+    (0.500, 0.860),
+    (0.390, 0.790),
+    (0.305, 0.690),
+    (0.245, 0.580),
+    (0.220, 0.460),
+    (0.220, 0.240),
+    (0.300, 0.205),
+    (0.400, 0.170),
 ]
 
 
@@ -61,11 +53,7 @@ def lerp(a: float, b: float, t: float) -> float:
 
 
 def mix(a, b, t: float):
-    return (
-        lerp(a[0], b[0], t),
-        lerp(a[1], b[1], t),
-        lerp(a[2], b[2], t),
-    )
+    return (lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t))
 
 
 def inside_round_rect(x: float, y: float, x0: float, y0: float, x1: float, y1: float, r: float) -> bool:
@@ -91,90 +79,96 @@ def inside_polygon(x: float, y: float, points) -> bool:
     return inside
 
 
+def inside_arch(x: float, y: float) -> bool:
+    """Open doorway cut out from the shield base."""
+    radius = 0.094
+    top = 0.510
+    if y >= top:
+        return abs(x - 0.5) <= radius and y <= 0.87
+    return (x - 0.5) ** 2 + (y - top) ** 2 <= radius * radius
+
+
 def background(x: float, y: float):
-    """Blue-violet gradient with a soft highlight in the upper left."""
-    t = min(1.0, max(0.0, (x * 0.45 + y * 0.75)))
-    colour = mix(BLUE_A, BLUE_B, t)
-    # Soft radial highlight around (0.22, 0.14).
-    d = math.hypot(x - 0.22, y - 0.14)
-    glow = max(0.0, 1.0 - d / 0.75) ** 2 * 0.24
-    colour = mix(colour, SHELL_A, glow)
-    # Gentle bottom vignette for depth.
-    vignette = max(0.0, (y - 0.55) / 0.45) * 0.18
-    colour = mix(colour, (20, 28, 90), vignette)
+    """Deep ink gradient with a soft cool glow and a teal corner."""
+    t = min(1.0, max(0.0, (x * 0.45 + y * 0.72)))
+    if t < 0.55:
+        colour = mix(INK_A, INK_B, t / 0.55)
+    else:
+        colour = mix(INK_B, INK_C, (t - 0.55) / 0.45)
+    d = math.hypot(x - 0.26, y - 0.16)
+    glow = max(0.0, 1.0 - d / 0.72) ** 2 * 0.22
+    colour = mix(colour, (86, 190, 235), glow)
+    vignette = max(0.0, (y - 0.55) / 0.45) * 0.16
+    colour = mix(colour, (3, 10, 18), vignette)
     return colour
 
 
-def sample(x: float, y: float, ss: int):
+def shield_sample(x: float, y: float):
+    """Return (r, g, b, a) for the shield mark, or None outside it."""
+    if inside_arch(x, y):
+        return None
+    if not inside_polygon(x, y, SHIELD):
+        return None
+    shade = max(0.0, min(1.0, (y - 0.14) / 0.72))
+    colour = mix(SHIELD_TOP, SHIELD_BOTTOM, shade)
+    # Subtle cool inner edge on the right side for depth.
+    if abs(x - 0.5) > 0.20:
+        colour = mix(colour, (147, 205, 245), 0.18)
+    # Small cyan dot above the open doorway.
+    if (x - 0.5) ** 2 + (y - 0.408) ** 2 <= 0.030 ** 2:
+        colour = CYAN
+    return (colour[0], colour[1], colour[2], 255.0)
+
+
+def sample(x: float, y: float, opaque: bool):
     """Return (r, g, b, a) in 0..255 floats for one sample point."""
-    rounded_bg = inside_round_rect(x, y, 0.035, 0.035, 0.965, 0.965, 0.225)
-    if not rounded_bg:
+    if opaque:
+        inside_bg = True
+    else:
+        inside_bg = inside_round_rect(x, y, 0.035, 0.035, 0.965, 0.965, 0.225)
+    if not inside_bg:
         return (0.0, 0.0, 0.0, 0.0)
 
     colour = background(x, y)
+    if not opaque and not inside_round_rect(x, y, 0.052, 0.052, 0.948, 0.948, 0.212):
+        colour = mix(colour, (255, 255, 255), 0.18)
 
-    # A very subtle inner edge highlight.
-    if not inside_round_rect(x, y, 0.052, 0.052, 0.948, 0.948, 0.212):
-        colour = mix(colour, WHITE, 0.16)
-
-    if inside_polygon(x, y, SHIELD):
-        # White shield with a faint cool gradient.
-        colour = mix(WHITE, (226, 240, 255), max(0.0, min(1.0, (y - 0.2) / 0.6)) * 0.55)
-        bars = BARS_SMALL if ss else BARS_REGULAR
-        for x0, y0, x1, y1 in bars:
-            r = (y1 - y0) / 2
-            if inside_round_rect(x, y, x0, y0, x1, y1, r):
-                bt = max(0.0, min(1.0, (x - x0) / (x1 - x0)))
-                colour = mix(BAR_A, BAR_B, bt)
-                break
+    mark = shield_sample(x, y)
+    if mark is not None:
+        colour = (mark[0], mark[1], mark[2])
     return (colour[0], colour[1], colour[2], 255.0)
 
 
 def render(size: int, opaque: bool = False) -> bytes:
     """Render one icon. ``opaque`` fills the whole square (iOS App Store)."""
-    # Supersampling grid per pixel: plenty for edges, still quick in pure Python.
     grid = 4 if size <= 128 else (3 if size <= 512 else 2)
-    small_bars = 1 if size <= 32 else 0
     rows = []
     for py in range(size):
         row = bytearray()
         for px in range(size):
-            if opaque:
-                r = g = b = 0.0
-                for sy in range(grid):
-                    y = (py + (sy + 0.5) / grid) / size
-                    for sx in range(grid):
-                        x = (px + (sx + 0.5) / grid) / size
-                        cr, cg, cb, _ = sample_unclipped(x, y, small_bars)
-                        r += cr
-                        g += cg
-                        b += cb
-                n = grid * grid
-                row += bytes((int(r / n + 0.5), int(g / n + 0.5), int(b / n + 0.5), 255))
+            r = g = b = a = 0.0
+            for sy in range(grid):
+                y = (py + (sy + 0.5) / grid) / size
+                for sx in range(grid):
+                    x = (px + (sx + 0.5) / grid) / size
+                    cr, cg, cb, ca = sample(x, y, opaque)
+                    r += cr * ca
+                    g += cg * ca
+                    b += cb * ca
+                    a += ca
+            n = grid * grid
+            alpha = a / n
+            if alpha <= 0.0:
+                row += b"\x00\x00\x00\x00"
             else:
-                r = g = b = a = 0.0
-                for sy in range(grid):
-                    y = (py + (sy + 0.5) / grid) / size
-                    for sx in range(grid):
-                        x = (px + (sx + 0.5) / grid) / size
-                        cr, cg, cb, ca = sample(x, y, small_bars)
-                        r += cr * ca
-                        g += cg * ca
-                        b += cb * ca
-                        a += ca
-                n = grid * grid
-                alpha = a / n
-                if alpha <= 0.0:
-                    row += b"\x00\x00\x00\x00"
-                else:
-                    row += bytes(
-                        (
-                            int(min(255.0, r / a) + 0.5),
-                            int(min(255.0, g / a) + 0.5),
-                            int(min(255.0, b / a) + 0.5),
-                            int(alpha + 0.5),
-                        )
+                row += bytes(
+                    (
+                        int(min(255.0, r / a) + 0.5),
+                        int(min(255.0, g / a) + 0.5),
+                        int(min(255.0, b / a) + 0.5),
+                        255 if opaque else int(min(255.0, alpha) + 0.5),
                     )
+                )
         rows.append(bytes(row))
 
     raw = b"".join(b"\x00" + row for row in rows)
@@ -184,21 +178,6 @@ def render(size: int, opaque: bool = False) -> bytes:
 
     header = struct.pack(">IIBBBBB", size, size, 8, 6, 0, 0, 0)
     return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", header) + chunk(b"IDAT", zlib.compress(raw, 9)) + chunk(b"IEND", b"")
-
-
-def sample_unclipped(x: float, y: float, small_bars: int):
-    """Like sample(), but the background fills the entire square (iOS icon)."""
-    colour = background(x, y)
-    if inside_polygon(x, y, SHIELD):
-        colour = mix(WHITE, (226, 240, 255), max(0.0, min(1.0, (y - 0.2) / 0.6)) * 0.55)
-        bars = BARS_SMALL if small_bars else BARS_REGULAR
-        for x0, y0, x1, y1 in bars:
-            r = (y1 - y0) / 2
-            if inside_round_rect(x, y, x0, y0, x1, y1, r):
-                bt = max(0.0, min(1.0, (x - x0) / (x1 - x0)))
-                colour = mix(BAR_A, BAR_B, bt)
-                break
-    return (colour[0], colour[1], colour[2], 255.0)
 
 
 def write(path: Path, data: bytes) -> None:

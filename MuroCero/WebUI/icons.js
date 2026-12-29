@@ -27,12 +27,18 @@ const ICON_PATHS = {
   refresh: '<path d="M20 11a8 8 0 0 0-14.5-3M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14.5 3M20 20v-4h-4"/>',
   trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/>',
   info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',
+  alert: '<path d="M12 3 2.8 19h18.4L12 3Z"/><path d="M12 9v4M12 16.5h.01"/>',
   heart: '<path d="M19.5 12.6 12 20l-7.5-7.4A4.8 4.8 0 0 1 12 5.2a4.8 4.8 0 0 1 7.5 7.4Z"/>',
   gift: '<rect x="3" y="8" width="18" height="13" rx="1"/><path d="M12 8v13M3 12h18M12 8c-2-3-5-3.5-5-1.5S9.5 8 12 8c2-3 5-3.5 5-1.5S14.5 8 12 8Z"/>',
   lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
   arrowRight: '<path d="M5 12h14M13 6l6 6-6 6"/>',
   arrowLeft: '<path d="M19 12H5M11 6l-6 6 6 6"/>',
   play: '<path d="M8 5.5v13l11-6.5-11-6.5Z"/>',
+  power: '<path d="M12 3v9"/><path d="M6.3 6.8a8 8 0 1 0 11.4 0"/>',
+  speed: '<path d="M4.2 18a8.5 8.5 0 1 1 15.6 0"/><path d="m12 14 4.2-4.2"/><circle cx="12" cy="14" r="1.6"/><path d="M3 18h2M19 18h2"/>',
+  dns: '<rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01M11 7.5h6M11 16.5h6"/>',
+  download: '<path d="M12 3v12m0 0 4-4m-4 4-4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>',
+  globe2: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.5 3.8 5.5 3.8 9s-1.3 6.5-3.8 9c-2.5-2.5-3.8-5.5-3.8-9S9.5 5.5 12 3Z"/>',
 };
 
 function icon(name, size = 20, className = "") {
@@ -42,15 +48,27 @@ function icon(name, size = 20, className = "") {
 }
 
 function logoMark(size = 32) {
+  // Own mark: a clean silver shield with an open doorway cut out of its base
+  // (MuroCero = zero wall) over a deep ink squircle with a cool rim light.
   return `<svg class="logo-mark" width="${size}" height="${size}" viewBox="0 0 64 64" fill="none" aria-hidden="true">
     <defs>
-      <linearGradient id="mcg" x1="8" y1="6" x2="56" y2="58" gradientUnits="userSpaceOnUse">
-        <stop stop-color="#5AC8FA"/><stop offset="0.55" stop-color="#0A84FF"/><stop offset="1" stop-color="#30D158"/>
+      <linearGradient id="mcLogoBg" x1="6" y1="2" x2="58" y2="62" gradientUnits="userSpaceOnUse">
+        <stop stop-color="#12243A"/><stop offset="0.55" stop-color="#0B1624"/><stop offset="1" stop-color="#0B4A46"/>
       </linearGradient>
+      <linearGradient id="mcLogoShield" x1="20" y1="12" x2="44" y2="55" gradientUnits="userSpaceOnUse">
+        <stop stop-color="#FFFFFF"/><stop offset="1" stop-color="#D6E8FA"/>
+      </linearGradient>
+      <mask id="mcLogoOpen">
+        <rect width="64" height="64" fill="#fff"/>
+        <path d="M26.8 50V37.6a5.2 5.2 0 0 1 10.4 0V50Z" fill="#000"/>
+      </mask>
     </defs>
-    <rect width="64" height="64" rx="16" fill="url(#mcg)"/>
-    <path d="M32 14 46 20v12c0 10-6 16-14 20-8-4-14-10-14-20V20l14-6Z" fill="#fff" fill-opacity="0.95"/>
-    <path d="m26 33 4.2 4.2L39 28.4" stroke="#0A84FF" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="2" y="2" width="60" height="60" rx="17" fill="url(#mcLogoBg)"/>
+    <rect x="2.8" y="2.8" width="58.4" height="58.4" rx="16.2" stroke="#ffffff" stroke-opacity="0.16" stroke-width="1.4"/>
+    <g mask="url(#mcLogoOpen)">
+      <path d="M32 10.5 49 17v12.8c0 11.6-7 18.7-17 23.7-10-5-17-12.1-17-23.7V17l17-6.5Z" fill="url(#mcLogoShield)"/>
+    </g>
+    <circle cx="32" cy="27.4" r="2.7" fill="#5AC8FA"/>
   </svg>`;
 }
 

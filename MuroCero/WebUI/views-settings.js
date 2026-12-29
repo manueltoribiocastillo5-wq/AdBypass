@@ -75,12 +75,15 @@ function renderSettingsSheet() {
       ];
 
   const protectionRows = [
-    toggleRow("ban", "blue", "blockAds", t("set.ads"), t("set.adsSub")),
-    toggleRow("eyeOff", "violet", "blockTrackers", t("set.trackers"), t("set.trackersSub")),
-    toggleRow("share", "teal", "blockSocial", t("set.social"), t("set.socialSub")),
+    toggleRow("shieldCheck", "blue", "blockAds", t("set.ads"), t("set.adsSub")),
     toggleRow("bell", "orange", "blockAnnoyances", t("set.annoyances"), t("set.annoyancesSub")),
-    toggleRow("shieldCheck", "mint", "bypassEnabled", t("set.bypass"), t("set.bypassSub")),
+    toggleRow("sliders", "violet", "blockCustom", t("set.custom"), t("set.customSub")),
+    toggleRow("eyeOff", "teal", "blockTrackers", t("set.trackers"), t("set.trackersSub")),
+    toggleRow("share", "pink", "blockSocial", t("set.social"), t("set.socialSub")),
+    toggleRow("lock", "mint", "blockSecurity", t("set.security"), t("set.securitySub")),
+    toggleRow("wall", "mint", "bypassEnabled", t("set.bypass"), t("set.bypassSub")),
     advancedRow,
+    actionRow("dns", "teal", t("dns.title"), t("dns.cardSubUnknown"), "open-dns"),
     actionRow("external", "blue", t("set.openSafari"), t("set.openSafariSub"), "open-safari-settings"),
   ];
 
@@ -111,7 +114,7 @@ function renderSettingsSheet() {
   const versionRow = `<div class="row">
     <span class="tile tile-slate">${icon("info", 18)}</span>
     <div class="row-copy"><span class="row-title">${t("set.version")}</span><span class="row-sub">${formatTemplate(t("set.versionSub"), { date: escapeHtml(catalog.builtAt || "—") })}</span></div>
-    <span class="row-value">v${escapeHtml(catalog.version || "2.0.0")}</span>
+    <span class="row-value">v${escapeHtml(catalog.version || "2.0.1")}</span>
   </div>`;
 
   const reloadLabel = ui.reloadingFilters ? t("set.reloadingFilters") : t("set.reloadFilters");

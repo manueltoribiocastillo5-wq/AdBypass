@@ -1,0 +1,99 @@
+[Adblock Plus 2.0]
+! MuroCero Personalizado
+! Description: Curated list for sponsored slots, anti-adblock scripts and
+! common leftovers on news and media sites. Free, like the rest of MuroCero.
+! Licence: MIT
+!
+! Anti-adblock and adblock detection scripts
+||blockadblock.com^
+||fuckadblock.com^
+||antiadblockjs.com^
+||adblockdetector.com^
+||detectadblock.com^
+||adblock-detect.com^
+||adblockdetection.com^
+||pagead2.googlesyndication.com/pagead/js/adsbygoogle.js$script
+||googlesyndication.com/pagead/js/adsbygoogle.js$script
+||securepubads.g.doubleclick.net/tag/js/gpt.js$script
+!
+! Sponsored content and native ad leftovers
+||outbrain.com^$third-party
+||taboola.com^$third-party
+||zergnet.com^$third-party
+||content.ad^$third-party
+||mgid.com^$third-party
+||revcontent.com^$third-party
+||plista.com^$third-party
+||ligatus.com^$third-party
+||dianomi.com^$third-party
+||adblade.com^$third-party
+!
+! Common ad slots
+##.adsbygoogle
+##[id^="google_ads_iframe"]
+##[id^="div-gpt-ad"]
+##[id*="banner-ad"]
+##[class*="ad-slot"]
+##[class*="ad-wrapper"]
+##[class*="ads-container"]
+##[class*="sponsored-content"]
+##[class*="sponsored-post"]
+##[class*="native-ad"]
+##[class*="outbrain-widget"]
+##[class*="taboola-widget"]
+##[data-ad-slot]
+##[data-ad-client]
+##iframe[src*="doubleclick.net"]
+##iframe[src*="googlesyndication.com"]
+!
+! Spanish news and media: sponsored modules and anti-adblock boxes
+20minutos.es##.mundo-ad
+20minutos.es##.ad-holder
+abc.es##.voc-advertising
+abc.es##.advertising
+eldiario.es##.ads
+eldiario.es##.advertising
+elconfidencial.com##.advertising
+elconfidencial.com##.ad-slot
+elpais.com##.advertising
+elpais.com##.ad-slot
+elmundo.es##.advertising
+elmundo.es##.ad-slot
+eldiario.es##.modulo-publicidad
+lavanguardia.com##.advertising
+lavanguardia.com##.ad-slot
+okdiario.com##.advertising
+okdiario.com##.ad-slot
+publico.es##.advertising
+publico.es##.ad-slot
+telecinco.es##.advertising
+telecinco.es##.ad-slot
+antena3.com##.advertising
+antena3.com##.ad-slot
+marca.com##.advertising
+marca.com##.ad-slot
+as.com##.advertising
+as.com##.ad-slot
+!
+! Anti-adblock wall boxes on media sites
+20minutos.es##[id*="adblock"]
+20minutos.es##[class*="adblock"]
+eldiario.es##[id*="adblock"]
+eldiario.es##[class*="adblock"]
+elconfidencial.com##[id*="adblock"]
+elconfidencial.com##[class*="adblock"]
+elpais.com##[id*="adblock"]
+elpais.com##[class*="adblock"]
+elmundo.es##[id*="adblock"]
+elmundo.es##[class*="adblock"]
+lavanguardia.com##[id*="adblock"]
+lavanguardia.com##[class*="adblock"]
+!
+! Cookie and consent leftovers
+##[id*="cookie-banner" i]
+##[class*="cookie-banner" i]
+##[id*="cookie-consent" i]
+##[class*="cookie-consent" i]
+##[id*="onetrust-banner-sdk" i]
+##[class*="didomi-popup" i]
+##[id*="didomi-popup" i]

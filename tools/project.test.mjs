@@ -5,149 +5,203 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import vm from "node:vm";
 
-import { MAX_GENERIC_COSMETIC, MAX_RULES_PER_FILE, MAX_SPECIFIC_COSMETIC, validateRule } from "./build-rules.mjs";
+import { EXTENSION_CATEGORIES, MAX_GENERIC_COSMETIC, MAX_RULES_PER_FILE, MAX_SPECIFIC_COSMETIC, VERSION, validateRule } from "./build-rules.mjs";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
-const ext = (...parts) => join(ROOT, "MuroCeroExtension", "Resources", ...parts);
+const ext = (...parts) => join(ROOT, "MuroCeroExtension", ...parts);
 const web = (...parts) => join(ROOT, "MuroCero", "WebUI", ...parts);
 const readJson = (path) => JSON.parse(readFileSync(path, "utf8"));
+const readText = (path) => readFileSync(path, "utf8");
 
 function loadGlobalScript(relativePath, globalName) {
-  const source = readFileSync(join(ROOT, relativePath), "utf8");
+  const source = readText(join(ROOT, relativePath));
   const context = vm.createContext({ globalThis: {} });
   context.globalThis = context;
   vm.runInContext(source, context);
   return context[globalName];
 }
 
-test("manifest is a Safari-compatible MV3 web extension", () => {
-  const manifest = readJson(ext("manifest.json"));
-  assert.equal(manifest.manifest_version, 3);
-  assert.equal(manifest.default_locale, "es");
-  for (const permission of ["declarativeNetRequestWithHostAccess", "storage", "nativeMessaging", "declarativeNetRequestFeedback"]) {
-    assert.ok(manifest.permissions.includes(permission), `missing permission ${permission}`);
-  }
-  assert.deepEqual(manifest.host_permissions, ["<all_urls>"]);
-  assert.equal(manifest.background.service_worker, "background.js");
-  assert.equal(manifest.content_scripts.length, 2);
-  assert.deepEqual(manifest.content_scripts.map((script) => script.world), ["MAIN", "ISOLATED"]);
-  assert.ok(manifest.content_scripts.every((script) => script.run_at === "document_start"));
+const categoryResources = (id, ...parts) => ext("Extensions", id, "Resources", ...parts);
+const extensionManifestPath = (id) => categoryResources(id, "manifest.json");
 
-  for (const [size, path] of Object.entries(manifest.icons)) {
-    assert.ok(existsSync(ext(path)), `missing icon ${path}`);
-    assert.equal(readFileSync(ext(path)).readUInt32BE(16), Number(size), `icon ${path} has the wrong width`);
+test("six independent Safari extension manifests are complete", () => {
+  assert.equal(VERSION, "2.0.1");
+  assert.deepEqual(EXTENSION_CATEGORIES.map((entry) => entry.id), ["general", "other", "custom", "privacy", "social", "security"]);
+  assert.deepEqual(EXTENSION_CATEGORIES.map((entry) => entry.label), ["General", "Otros", "Personalizado", "Privacidad", "Redes sociales", "Seguridad"]);
+
+  const names = new Set();
+  for (const meta of EXTENSION_CATEGORIES) {
+    const manifest = readJson(extensionManifestPath(meta.id));
+    assert.equal(manifest.manifest_version, 3);
+    assert.equal(manifest.version, "2.0.1");
+    assert.equal(manifest.default_locale, "es");
+    assert.ok(manifest.name.includes(meta.label), `${meta.id} manifest name should include ${meta.label}`);
+    assert.ok(!names.has(manifest.name), "extension names must be distinct");
+    names.add(manifest.name);
+    assert.equal(manifest.background.service_worker, "background.js");
+    assert.equal(manifest.action.default_popup, "popup/popup.html");
+    for (const permission of ["declarativeNetRequestWithHostAccess", "storage", "nativeMessaging", "declarativeNetRequestFeedback"]) {
+      assert.ok(manifest.permissions.includes(permission), `${meta.id} missing permission ${permission}`);
+    }
+    assert.deepEqual(manifest.host_permissions, ["<all_urls>"]);
+    const worlds = manifest.content_scripts.map((script) => script.world);
+    assert.deepEqual(worlds, meta.id === "general" ? ["MAIN", "ISOLATED"] : ["ISOLATED"], `${meta.id} content scripts`);
+    assert.ok(manifest.content_scripts.every((script) => script.run_at === "document_start"));
+
+    for (const [size, path] of Object.entries(manifest.icons)) {
+      assert.ok(existsSync(ext("Resources", path)), `missing shared icon ${path}`);
+      assert.equal(readFileSync(ext("Resources", path)).readUInt32BE(16), Number(size), `icon ${path} has the wrong width`);
+    }
+    for (const path of Object.values(manifest.action.default_icon)) {
+      assert.ok(existsSync(ext("Resources", path)), `missing action icon ${path}`);
+    }
   }
-  for (const path of Object.values(manifest.action.default_icon)) {
-    assert.ok(existsSync(ext(path)), `missing action icon ${path}`);
-  }
+
   for (const path of [
-    "background.js",
-    "content/anti-detect.js",
-    "content/bridge.js",
-    "popup/popup.html",
-    "popup/popup.css",
-    "popup/popup.js",
-    "_locales/es/messages.json",
-    "_locales/en/messages.json",
-    "generated/rules-index.js",
-    "generated/cosmetic-data.js",
+    "Resources/background.js",
+    "Resources/content/anti-detect.js",
+    "Resources/content/bridge.js",
+    "Resources/popup/popup.html",
+    "Resources/popup/popup.css",
+    "Resources/popup/popup.js",
+    "Resources/_locales/es/messages.json",
+    "Resources/_locales/en/messages.json",
+    "Resources/manifest.json",
   ]) {
     assert.ok(existsSync(ext(path)), `missing runtime resource ${path}`);
   }
+  assert.equal(readJson(ext("Resources/manifest.json")).version, "2.0.1");
   for (const locale of ["es", "en"]) {
-    const messages = readJson(ext("_locales", locale, "messages.json"));
+    const messages = readJson(ext("Resources", "_locales", locale, "messages.json"));
     for (const key of ["extensionName", "extensionDescription", "actionTitle"]) {
       assert.ok(messages[key]?.message, `missing ${key} in ${locale} messages.json`);
     }
   }
 });
 
-test("generated rulesets respect the 50k limit, unique ids and WebKit schema", () => {
-  const manifest = readJson(ext("manifest.json"));
-  const resources = manifest.declarative_net_request.rule_resources;
-  assert.ok(resources.length >= 6, "expected the rule categories and Plus to be present");
-  assert.equal(new Set(resources.map((resource) => resource.id)).size, resources.length);
-
-  const index = readJson(ext("generated", "rules-index.json"));
+test("all six extensions split rulesets below 25k with unique ids and valid WebKit schema", () => {
   let networkTotal = 0;
-  let freeNetwork = 0;
-  let plusNetwork = 0;
-  // WebKit wants rule ids unique across every ruleset of the extension.
-  let expectedRuleId = 1;
+  let cosmeticTotal = 0;
+  let plusChunks = 0;
+  let freeChunks = 0;
 
-  for (const resource of resources) {
-    const path = ext(resource.path);
-    assert.ok(existsSync(path), `missing ruleset ${resource.path}`);
-    const rules = readJson(path);
-    assert.ok(Array.isArray(rules));
-    assert.ok(rules.length > 0, `${resource.path} is empty`);
-    assert.ok(rules.length <= MAX_RULES_PER_FILE, `${resource.path} exceeds the 50k limit`);
-    const ids = new Set();
-    for (const [position, rule] of rules.entries()) {
-      assert.equal(rule.id, expectedRuleId, `${resource.path} rule #${position + 1} must continue the global id sequence`);
-      expectedRuleId += 1;
-      ids.add(rule.id);
-      const problem = validateRule(rule);
-      assert.equal(problem, null, `${resource.path} #${rule.id}: ${problem}`);
-      assert.deepEqual(Object.keys(rule).sort(), ["action", "condition", "id", "priority"]);
+  for (const meta of EXTENSION_CATEGORIES) {
+    const manifest = readJson(extensionManifestPath(meta.id));
+    const resources = manifest.declarative_net_request.rule_resources;
+    const index = readJson(categoryResources(meta.id, "generated", "rules-index.json"));
+    assert.equal(index.extensionCategory, meta.id);
+    assert.equal(index.version, "2.0.1");
+    assert.equal(new Set(resources.map((resource) => resource.id)).size, resources.length, `${meta.id} duplicate ruleset ids`);
+    assert.ok(resources.length >= 1, `${meta.id} has no ruleset`);
+
+    let expectedRuleId = 1;
+    for (const resource of resources) {
+      const path = categoryResources(meta.id, resource.path);
+      assert.ok(existsSync(path), `missing ruleset ${meta.id}/${resource.path}`);
+      const rules = readJson(path);
+      assert.ok(Array.isArray(rules) && rules.length > 0, `${meta.id}/${resource.path} is empty`);
+      assert.ok(rules.length <= MAX_RULES_PER_FILE, `${resource.path} exceeds ${MAX_RULES_PER_FILE}`);
+      const ids = new Set();
+      for (const [position, rule] of rules.entries()) {
+        assert.equal(rule.id, expectedRuleId, `${meta.id}/${resource.path} rule #${position + 1} must restart at 1 and continue`);
+        expectedRuleId += 1;
+        ids.add(rule.id);
+        assert.equal(validateRule(rule), null, `${meta.id}/${resource.path} #${rule.id}`);
+        assert.deepEqual(Object.keys(rule).sort(), ["action", "condition", "id", "priority"]);
+      }
+      assert.equal(ids.size, rules.length);
+      const category = resource.id.replace(/_\d+$/, "");
+      assert.ok(index.categories[category], `${meta.id} unknown category ${category}`);
+      if (category === "plus") {
+        assert.equal(resource.enabled, false, "Plus rules must be opt-in");
+        plusChunks += rules.length;
+      } else {
+        assert.equal(resource.enabled, true, "category rules must be enabled by default");
+        assert.equal(category, meta.id, `${meta.id} manifest must only carry its own category`);
+        freeChunks += rules.length;
+      }
+      networkTotal += rules.length;
     }
-    assert.equal(ids.size, rules.length);
-    const category = resource.id.replace(/_\d+$/, "");
-    assert.ok(index.categories[category], `unknown category ${category}`);
-    networkTotal += rules.length;
-    if (resource.enabled) freeNetwork += rules.length;
-    else plusNetwork += rules.length;
+
+    // Scoped chunk totals and ids agree with the files.
+    const scopedRuleIds = [];
+    for (const [category, entry] of Object.entries(index.categories)) {
+      const chunkRules = entry.chunks.reduce((sum, chunk) => sum + chunk.rules, 0);
+      assert.equal(chunkRules, entry.rules, `${meta.id}/${category} chunk totals do not match`);
+      for (const chunk of entry.chunks) {
+        const rules = readJson(categoryResources(meta.id, chunk.path));
+        assert.equal(rules.length, chunk.rules);
+        assert.equal(rules[0].id, chunk.startId);
+        assert.equal(rules[rules.length - 1].id, chunk.endId);
+        assert.ok(chunk.rules <= MAX_RULES_PER_FILE);
+        scopedRuleIds.push(...rules.map((rule) => rule.id));
+      }
+    }
+    assert.deepEqual(scopedRuleIds, Array.from({ length: expectedRuleId - 1 }, (_, index) => index + 1), `${meta.id} ids must form one sequence`);
+    assert.equal(index.totals.network, scopedRuleIds.length);
+    cosmeticTotal += index.totals.cosmetic;
+    networkTotal -= 0;
   }
 
-  assert.equal(index.totals.network, networkTotal);
-  assert.equal(index.totals.freeNetwork, freeNetwork);
-  assert.equal(index.totals.plusNetwork, plusNetwork);
-  assert.equal(resources.find((resource) => resource.id.startsWith("plus_")).enabled, false, "Plus rules must be opt-in");
-  assert.ok(resources.filter((resource) => !resource.id.startsWith("plus_")).every((resource) => resource.enabled), "Free rulesets must be enabled by default");
-  assert.ok(index.totals.free > 100_000, "the free tier should contain the full blocklists");
-  assert.ok(index.totals.plus > 0, "Plus should add extra rules");
-  assert.ok(index.totals.free > index.totals.plus * 10, "Plus must be a small optional extra");
+  // Custom carries the optional Plus chunks; the other five carry none.
+  const customManifest = readJson(extensionManifestPath("custom"));
+  assert.ok(customManifest.declarative_net_request.rule_resources.some((resource) => resource.id === "plus_1" && resource.enabled === false));
+  for (const meta of EXTENSION_CATEGORIES.filter((entry) => entry.id !== "custom")) {
+    const manifest = readJson(extensionManifestPath(meta.id));
+    assert.ok(!manifest.declarative_net_request.rule_resources.some((resource) => resource.id.startsWith("plus_")));
+  }
+  assert.ok(plusChunks > 0, "Plus should add extra rules");
+  assert.ok(freeChunks > 100_000, "the free tier should contain the full blocklists");
+
+  const catalog = loadGlobalScript("MuroCero/WebUI/catalog.js", "MUROCERO_CATALOG");
+  assert.equal(catalog.version, "2.0.1");
+  assert.equal(catalog.totals.network, networkTotal);
+  assert.equal(catalog.totals.cosmetic, cosmeticTotal);
+  assert.equal(catalog.totals.free + catalog.totals.plus, catalog.totals.network + catalog.totals.cosmetic);
+  assert.ok(catalog.totals.free > 100_000, "the free catalog should contain the full blocklists");
+  assert.ok(catalog.totals.free > catalog.totals.plus * 10, "Plus must be a small optional extra");
 });
 
-test("generated catalog, cosmetic data and WebUI catalog agree with the rules index", () => {
-  const index = readJson(ext("generated", "rules-index.json"));
-  const cosmetic = loadGlobalScript("MuroCeroExtension/Resources/generated/cosmetic-data.js", "MuroCeroCosmetic");
-  // Clone the vm-context objects so deepEqual compares values across realms.
+test("catalog, cosmetic data and per-extension resources agree with every scoped index", () => {
   const catalog = JSON.parse(JSON.stringify(loadGlobalScript("MuroCero/WebUI/catalog.js", "MUROCERO_CATALOG")));
   const extensionCatalog = JSON.parse(JSON.stringify(loadGlobalScript("MuroCeroExtension/Resources/generated/catalog.js", "MUROCERO_CATALOG")));
-
-  assert.deepEqual(catalog, extensionCatalog);
-  assert.equal(catalog.version, index.version);
+  assert.deepEqual(catalog, extensionCatalog, "the compatibility copy should match the app catalog");
   assert.equal(catalog.maxRulesPerFile, MAX_RULES_PER_FILE);
-  assert.deepEqual(catalog.totals, index.totals);
-  assert.equal(catalog.totals.free + catalog.totals.plus, catalog.totals.network + catalog.totals.cosmetic);
+  assert.deepEqual(Object.keys(catalog.categories).sort(), ["custom", "general", "other", "plus", "privacy", "security", "social"]);
 
-  for (const [category, entry] of Object.entries(index.categories)) {
-    const chunkRules = entry.chunks.reduce((sum, chunk) => sum + chunk.rules, 0);
-    assert.equal(chunkRules, entry.rules, `${category} chunk totals do not match rules-index`);
-    assert.equal(catalog.categories[category].total, entry.rules + entry.cosmetic);
-    assert.equal(catalog.categories[category].network, entry.rules);
-    assert.equal(catalog.categories[category].cosmetic, entry.cosmetic);
-    assert.equal(catalog.categories[category].free, entry.free);
-
-    const data = cosmetic[category];
-    assert.ok(data, `missing cosmetic category ${category}`);
-    assert.ok(data.generic.length <= MAX_GENERIC_COSMETIC, `${category} generic cosmetic cap exceeded`);
-    const specificCount = Object.values(data.specific).reduce((sum, selectors) => sum + selectors.length, 0);
-    assert.ok(specificCount <= MAX_SPECIFIC_COSMETIC, `${category} specific cosmetic cap exceeded`);
-    assert.equal(data.generic.length + specificCount, entry.cosmetic, `${category} cosmetic totals do not match`);
+  let totalNetwork = 0;
+  let totalCosmetic = 0;
+  for (const meta of EXTENSION_CATEGORIES) {
+    const index = readJson(categoryResources(meta.id, "generated", "rules-index.json"));
+    const cosmetic = loadGlobalScript(`MuroCeroExtension/Extensions/${meta.id}/Resources/generated/cosmetic-data.js`, "MuroCeroCosmetic");
+    const scopedCatalog = loadGlobalScript(`MuroCeroExtension/Extensions/${meta.id}/Resources/generated/catalog.js`, "MUROCERO_CATALOG");
+    assert.equal(scopedCatalog.extensionCategory, meta.id);
+    for (const [category, entry] of Object.entries(index.categories)) {
+      assert.equal(scopedCatalog.categories[category].total, entry.rules + entry.cosmetic);
+      assert.equal(catalog.categories[category].network, entry.rules);
+      assert.equal(catalog.categories[category].cosmetic, entry.cosmetic);
+      assert.equal(catalog.categories[category].free, entry.free);
+      const data = cosmetic[category];
+      assert.ok(data, `missing cosmetic category ${meta.id}/${category}`);
+      assert.ok(data.generic.length <= MAX_GENERIC_COSMETIC, `${category} generic cosmetic cap exceeded`);
+      const specificCount = Object.values(data.specific).reduce((sum, selectors) => sum + selectors.length, 0);
+      assert.ok(specificCount <= MAX_SPECIFIC_COSMETIC, `${category} specific cosmetic cap exceeded`);
+      assert.equal(data.generic.length + specificCount, entry.cosmetic, `${meta.id}/${category} cosmetic totals do not match`);
+      totalNetwork += entry.rules;
+      totalCosmetic += entry.cosmetic;
+    }
   }
-  assert.deepEqual(Object.keys(catalog.categories).sort(), ["ads", "annoyances", "malicious", "plus", "social", "trackers"]);
+  assert.equal(catalog.totals.network, totalNetwork);
+  assert.equal(catalog.totals.cosmetic, totalCosmetic);
 });
 
 test("all five UI languages have identical keys and cover every key used by the views", () => {
   const languages = ["es", "en", "pt", "fr", "de"];
   const dictionaries = {};
   for (const language of languages) {
-    const source = readFileSync(web("locales", `${language}.js`), "utf8");
     const context = vm.createContext({ globalThis: {} });
     context.globalThis = context;
-    vm.runInContext(source, context);
+    vm.runInContext(readText(web("locales", `${language}.js`)), context);
     const dictionary = context.MUROCERO_LOCALES?.[language];
     assert.ok(dictionary && typeof dictionary === "object", `locale ${language} did not register`);
     dictionaries[language] = dictionary;
@@ -162,11 +216,18 @@ test("all five UI languages have identical keys and cover every key used by the 
     }
   }
 
-  const sourceFiles = ["app.js", "views-home.js", "views-language.js", "views-tutorial.js", "views-settings.js", "views-plus.js"];
+  const sourceFiles = ["app.js", "views-home.js", "views-language.js", "views-tutorial.js", "views-settings.js", "views-plus.js", "views-dns.js"];
   const usedKeys = new Set();
   for (const file of sourceFiles) {
-    const source = readFileSync(web(file), "utf8");
+    const source = readText(web(file));
     for (const match of source.matchAll(/\bt\(\s*["']([A-Za-z0-9_.]+)["']/g)) usedKeys.add(match[1]);
+    // Keys selected through a statically known pair such as t(info.active ? "a" : "b").
+    for (const match of source.matchAll(/\bt\([^)]*\?\s*["']([A-Za-z0-9_.]+)["']\s*:\s*["']([A-Za-z0-9_.]+)["']/g)) {
+      usedKeys.add(match[1]);
+      usedKeys.add(match[2]);
+    }
+    for (const match of source.matchAll(/\bkey:\s*["']([A-Za-z0-9_.]+)["']/g)) usedKeys.add(match[1]);
+    for (const match of source.matchAll(/\b(?:labelKey|subKey):\s*["']([A-Za-z0-9_.]+)["']/g)) usedKeys.add(match[1]);
   }
   assert.ok(usedKeys.size > 100, `expected many translated keys, found ${usedKeys.size}`);
   for (const key of usedKeys) {
@@ -177,10 +238,13 @@ test("all five UI languages have identical keys and cover every key used by the 
       assert.ok(dictionaries[language][key], `${language} is missing used key ${key}`);
     }
   }
+  for (const key of ["home.on", "home.off", "home.catTitle", "home.warnExtensions", "cat.general", "cat.other", "cat.custom", "cat.privacy", "cat.social", "cat.security", "dns.title", "dns.install", "dns.statusOn", "dns.statusOff"]) {
+    assert.ok(referenceKeys.includes(key), `missing 2.0.1 key ${key}`);
+  }
 });
 
-test("WebUI HTML loads assets locally in the right order", () => {
-  const html = readFileSync(web("index.html"), "utf8");
+test("WebUI HTML loads local assets in order and ships the DNS profile", () => {
+  const html = readText(web("index.html"));
   for (const css of ["base.css", "sheets.css", "panels.css"]) {
     assert.ok(html.includes(`href="${css}"`), `index.html missing ${css}`);
     assert.ok(existsSync(web(css)));
@@ -199,6 +263,7 @@ test("WebUI HTML loads assets locally in the right order", () => {
     "views-tutorial.js",
     "views-settings.js",
     "views-plus.js",
+    "views-dns.js",
     "app.js",
   ];
   assert.deepEqual(scripts, expected);
@@ -208,15 +273,33 @@ test("WebUI HTML loads assets locally in the right order", () => {
   assert.ok(/viewport-fit=cover/.test(html));
   assert.ok(!/<script[^>]+src="https?:/i.test(html), "WebUI must not load remote scripts");
   assert.ok(!/<link[^>]+href="https?:/i.test(html), "WebUI must not load remote styles");
+
+  for (const profilePath of [web("murocero-adguard-dns.mobileconfig"), join(ROOT, "docs", "murocero-adguard-dns.mobileconfig")]) {
+    assert.ok(existsSync(profilePath), `missing DNS profile ${profilePath}`);
+    const profile = readText(profilePath);
+    for (const marker of [
+      "com.apple.dnsSettings.managed",
+      "<string>HTTPS</string>",
+      "https://dns.adguard-dns.com/dns-query",
+      "<string>94.140.14.14</string>",
+      "<string>94.140.15.15</string>",
+    ]) {
+      assert.ok(profile.includes(marker), `DNS profile missing ${marker}`);
+    }
+  }
+  const hot = readText(web("views-dns.js"));
+  for (const marker of ["94.140.14.14", "94.140.15.15", "https://dns.adguard-dns.com/dns-query", "tls://dns.adguard-dns.com", "dns.adguard-dns.com"]) {
+    assert.ok(hot.includes(marker), `DNS sheet missing ${marker}`);
+  }
 });
 
-test("Xcode project, plists, entitlements, scheme and icons are complete", () => {
+test("Xcode project, plists, entitlements, scheme and icons are complete for six extensions", () => {
   const pbxprojPath = join(ROOT, "MuroCero.xcodeproj", "project.pbxproj");
   const schemePath = join(ROOT, "MuroCero.xcodeproj", "xcshareddata", "xcschemes", "MuroCero.xcscheme");
   assert.ok(existsSync(pbxprojPath));
   assert.ok(existsSync(schemePath));
 
-  const text = readFileSync(pbxprojPath, "utf8");
+  const text = readText(pbxprojPath);
   const clean = text.replace(/\/\*[\s\S]*?\*\//g, "").replace(/"(?:\\.|[^"\\])*"/g, '""');
   for (const [open, close] of [["(", ")"], ["{", "}"]]) {
     assert.equal(clean.split(open).length, clean.split(close).length, `unbalanced ${open}${close} in project.pbxproj`);
@@ -229,22 +312,30 @@ test("Xcode project, plists, entitlements, scheme and icons are complete", () =>
     "com.apple.product-type.application",
     "com.apple.product-type.app-extension",
     "SafariWebExtensionHandler.swift in Sources",
-    "MuroCeroExtension.appex in Embed Foundation Extensions",
     "WebUI in Resources",
+    "background.js in Resources",
     "manifest.json in Resources",
     "rules in Resources",
   ]) {
     assert.ok(text.includes(marker), `project.pbxproj missing ${marker}`);
   }
-  assert.equal((text.match(/SharedConfig\.swift in Sources/g) || []).length, 4, "SharedConfig should be in both targets");
   assert.equal((text.match(/productType = "com\.apple\.product-type\.application"/g) || []).length, 1);
-  assert.equal((text.match(/productType = "com\.apple\.product-type\.app-extension"/g) || []).length, 1);
+  assert.equal((text.match(/productType = "com\.apple\.product-type\.app-extension"/g) || []).length, 6, "expected six Safari extension targets");
+  for (const meta of EXTENSION_CATEGORIES) {
+    const bundle = meta.bundle;
+    assert.ok(text.includes(`PRODUCT_BUNDLE_IDENTIFIER = com.murocero.app.extension.${meta.id};`), `missing bundle id for ${meta.id}`);
+    assert.ok(text.includes(`${bundle}.appex in Embed Foundation Extensions`), `missing embed phase for ${bundle}`);
+  }
+  assert.ok(text.includes("MARKETING_VERSION = 2.0.1;"));
+  assert.ok(text.includes("CURRENT_PROJECT_VERSION = 3;"));
 
-  const extInfo = readFileSync(join(ROOT, "MuroCeroExtension", "Info.plist"), "utf8");
+  const extInfo = readText(join(ROOT, "MuroCeroExtension", "Info.plist"));
   assert.ok(extInfo.includes("com.apple.Safari.web-extension"));
   assert.ok(extInfo.includes("$(PRODUCT_MODULE_NAME).SafariWebExtensionHandler"));
-  const appInfo = readFileSync(join(ROOT, "MuroCero", "Info.plist"), "utf8");
+  assert.ok(extInfo.includes("<string>2.0.1</string>"));
+  const appInfo = readText(join(ROOT, "MuroCero", "Info.plist"));
   assert.ok(appInfo.includes("<string>APPL</string>"));
+  assert.ok(appInfo.includes("<string>2.0.1</string>"));
 
   for (const file of [
     "MuroCero/App/MuroCero-iOS.entitlements",
@@ -252,20 +343,23 @@ test("Xcode project, plists, entitlements, scheme and icons are complete", () =>
     "MuroCeroExtension/MuroCeroExtension-iOS.entitlements",
     "MuroCeroExtension/MuroCeroExtension-macOS.entitlements",
   ]) {
-    const entitlements = readFileSync(join(ROOT, file), "utf8");
+    const entitlements = readText(join(ROOT, file));
     assert.ok(entitlements.includes("group.com.murocero.shared"), `${file} missing App Group`);
   }
   for (const file of ["MuroCero/App/MuroCero-macOS.entitlements", "MuroCeroExtension/MuroCeroExtension-macOS.entitlements"]) {
-    const entitlements = readFileSync(join(ROOT, file), "utf8");
+    const entitlements = readText(join(ROOT, file));
     assert.ok(entitlements.includes("com.apple.security.app-sandbox"), `${file} missing App Sandbox`);
   }
 
-  const scheme = readFileSync(schemePath, "utf8");
+  const scheme = readText(schemePath);
   const blueprintIds = [...scheme.matchAll(/BlueprintIdentifier = "([0-9A-F]{24})"/g)].map((match) => match[1]);
-  assert.ok(blueprintIds.length >= 2, "scheme should reference the app and extension targets");
+  assert.ok(blueprintIds.length >= 7, "scheme should reference the app and all six extension targets");
   for (const id of blueprintIds) assert.ok(definitions.includes(id), `scheme references undefined target ${id}`);
   assert.ok(scheme.includes('BuildableName = "MuroCero.app"'));
-  assert.ok(scheme.includes('BuildableName = "MuroCeroExtension.appex"'));
+  for (const meta of EXTENSION_CATEGORIES) {
+    const bundle = meta.bundle;
+    assert.ok(scheme.includes(`BuildableName = "${bundle}.appex"`), `scheme missing ${bundle}.appex`);
+  }
 
   const appIconDir = join(ROOT, "MuroCero", "App", "Assets.xcassets", "AppIcon.appiconset");
   const appIconJson = readJson(join(appIconDir, "Contents.json"));
@@ -277,25 +371,58 @@ test("Xcode project, plists, entitlements, scheme and icons are complete", () =>
   assert.ok(existsSync(join(ROOT, "MuroCero", "App", "Assets.xcassets", "AccentColor.colorset", "Contents.json")));
 });
 
-test("native bridge and extension share the same ids and keys", () => {
-  const shared = readFileSync(join(ROOT, "MuroCero", "App", "SharedConfig.swift"), "utf8");
+test("native bridge, extensions, categories and DNS detection share ids and keys", () => {
+  const shared = readText(join(ROOT, "MuroCero", "App", "SharedConfig.swift"));
   assert.ok(shared.includes('appGroupID = "group.com.murocero.shared"'));
-  assert.ok(shared.includes('extensionBundleID = "com.murocero.app.extension"'));
   assert.ok(shared.includes('plusProductID = "com.murocero.app.plus"'));
   assert.ok(shared.includes('settingsKey = "murocero.settings"'));
   assert.ok(shared.includes('statsKey = "murocero.stats"'));
   assert.ok(shared.includes('plusKey = "murocero.plus"'));
+  assert.ok(shared.includes("extensionStatesKey"));
+  assert.ok(shared.includes("dnsActiveKey"));
+  for (const meta of EXTENSION_CATEGORIES) {
+    assert.ok(shared.includes(`id: "${meta.id}"`), `SharedConfig missing category ${meta.id}`);
+    assert.ok(shared.includes(`bundleID: "com.murocero.app.extension.${meta.id}"`), `SharedConfig missing bundle id ${meta.id}`);
+    const manifest = readJson(extensionManifestPath(meta.id));
+    assert.ok(manifest.name.includes(meta.label));
+  }
+  assert.ok(shared.includes("extensionEntries"));
+  assert.ok(shared.includes("static func lastActiveKey(for"));
 
-  const background = readFileSync(ext("background.js"), "utf8");
-  assert.ok(background.includes('importScripts("generated/rules-index.js", "generated/cosmetic-data.js")'));
-  const handler = readFileSync(join(ROOT, "MuroCeroExtension", "SafariWebExtensionHandler.swift"), "utf8");
-  for (const message of ["getConfig", "saveSettings", "syncStats"]) {
+  const handler = readText(join(ROOT, "MuroCeroExtension", "SafariWebExtensionHandler.swift"));
+  for (const message of ["getConfig", "saveSettings", "syncStats", "heartbeat"]) {
     assert.ok(handler.includes(`"${message}"`), `handler missing ${message}`);
   }
-  const app = readFileSync(web("app.js"), "utf8");
-  // v2.0.0 closed Plus purchases: the UI no longer calls purchasePlus or
-  // restorePurchases, only the three actions that remain in use.
-  for (const action of ["getState", "saveSettings", "openSafariSettings"]) {
+  assert.ok(handler.includes("lastActiveKey(for: categoryID)"), "handler must store a heartbeat per extension");
+
+  const bridge = readText(ext("Resources", "content", "bridge.js"));
+  assert.ok(bridge.includes("data-mc-style-${extensionCategory}"), "each extension needs its own cosmetic style element");
+  assert.ok(bridge.includes('extensionCategory !== "general"'), "only General should inject wall CSS");
+  assert.ok(bridge.includes('type: "heartbeat"'));
+
+  const background = readText(ext("Resources", "background.js"));
+  assert.ok(background.includes('importScripts("generated/rules-index.js", "generated/cosmetic-data.js")'));
+  for (const setting of ["blockCustom", "blockSecurity", "extensionStates", "dnsActive", "heartbeat"]) {
+    assert.ok(background.includes(setting), `background missing ${setting}`);
+  }
+  for (const category of ["general", "other", "custom", "privacy", "social", "security"]) {
+    assert.ok(background.includes(`${category}:`), `background missing category mapping ${category}`);
+  }
+
+  const native = readText(join(ROOT, "MuroCero", "App", "NativeBridge.swift"));
+  for (const marker of ["openDnsProfile", "dnsActive", "extensions", "SFSafariExtensionManager.getStateOfSafariExtension", "MuroCeroDNSProbe", "getaddrinfo", "0.0.0.0"]) {
+    assert.ok(native.includes(marker), `NativeBridge missing ${marker}`);
+  }
+  const app = readText(web("app.js"));
+  for (const action of ["getState", "saveSettings", "openSafariSettings", "openDnsProfile", "refreshState"]) {
     assert.ok(app.includes(`"${action}"`), `app.js missing native action ${action}`);
+  }
+  const home = readText(web("views-home.js"));
+  for (const marker of ["home.on", "home.off", "home.safariOn", "home.safariOff", "home.warnExtensions", "EXTENSION_CATEGORIES", "blockSecurity", "blockCustom"]) {
+    assert.ok(home.includes(marker), `views-home missing ${marker}`);
+  }
+  const popup = readText(ext("Resources", "popup", "popup.js"));
+  for (const marker of ["extensionStates", "warnExtensions", "Protección deshabilitada", "Protection off"]) {
+    assert.ok(popup.includes(marker), `popup missing ${marker}`);
   }
 });

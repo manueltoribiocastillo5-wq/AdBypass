@@ -12,7 +12,7 @@
  * Usage: node tools/build-rules.mjs
  */
 
-import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
@@ -27,15 +27,31 @@ export const MAX_REGEX_FILTER_LENGTH = 2_000;
 // keeps a high-value subset in source order. Network blocking is not capped.
 export const MAX_GENERIC_COSMETIC = 20_000;
 export const MAX_SPECIFIC_COSMETIC = 40_000;
+export const VERSION = "2.0.1";
+
+/**
+ * Six independent Safari extensions, each with its own filter list, rulesets
+ * and chunks. "plus" is not a separate extension: it adds extra rules to the
+ * Custom extension when the user has Plus.
+ */
+export const EXTENSION_CATEGORIES = [
+  { id: "general", label: "General", bundle: "MuroCeroGeneral", setting: "blockAds" },
+  { id: "other", label: "Otros", bundle: "MuroCeroOther", setting: "blockAnnoyances" },
+  { id: "custom", label: "Personalizado", bundle: "MuroCeroCustom", setting: "blockCustom" },
+  { id: "privacy", label: "Privacidad", bundle: "MuroCeroPrivacy", setting: "blockTrackers" },
+  { id: "social", label: "Redes sociales", bundle: "MuroCeroSocial", setting: "blockSocial" },
+  { id: "security", label: "Seguridad", bundle: "MuroCeroSecurity", setting: "blockSecurity" },
+];
 
 /** Free categories are always complete. "plus" only adds extra protection. */
 export const CATEGORIES = [
-  { id: "ads", label: "Anuncios", free: true },
-  { id: "trackers", label: "Rastreadores", free: true },
-  { id: "social", label: "Widgets sociales", free: true },
-  { id: "annoyances", label: "Molestias", free: true },
-  { id: "malicious", label: "Sitios maliciosos", free: true },
-  { id: "plus", label: "MuroCero Plus", free: false },
+  { id: "general", source: "ads.txt", label: "General", free: true, extension: true, bundle: "MuroCeroGeneral" },
+  { id: "other", source: "annoyances.txt", label: "Otros", free: true, extension: true, bundle: "MuroCeroOther" },
+  { id: "custom", source: "custom.txt", label: "Personalizado", free: true, extension: true, bundle: "MuroCeroCustom" },
+  { id: "privacy", source: "trackers.txt", label: "Privacidad", free: true, extension: true, bundle: "MuroCeroPrivacy" },
+  { id: "social", source: "social.txt", label: "Redes sociales", free: true, extension: true, bundle: "MuroCeroSocial" },
+  { id: "security", source: "malicious.txt", label: "Seguridad", free: true, extension: true, bundle: "MuroCeroSecurity" },
+  { id: "plus", source: "plus.txt", label: "MuroCero Plus", free: false, extension: false },
 ];
 
 const WEB_RESOURCE_TYPES = [
@@ -798,39 +814,106 @@ function writeText(path, value) {
   writeFileSync(path, value, "utf8");
 }
 
+const EXTENSION_DESCRIPTIONS = {
+  general: "MuroCero General: bloquea anuncios y contenido patrocinado con reglas nativas de Safari.",
+  other: "MuroCero Otros: quita avisos de cookies, ventanas emergentes y barras flotantes.",
+  custom: "MuroCero Personalizado: filtros curados para huecos publicitarios y muros anti-bloqueador.",
+  privacy: "MuroCero Privacidad: bloquea rastreadores, analítica y píxeles de seguimiento.",
+  social: "MuroCero Redes sociales: oculta botones de compartir y widgets incrustados.",
+  security: "MuroCero Seguridad: bloquea dominios maliciosos, estafas y phishing.",
+};
+
+function extensionManifest(categoryId, ruleResources) {
+  const meta = EXTENSION_CATEGORIES.find((entry) => entry.id === categoryId);
+  const name = `MuroCero ${meta.label}`;
+  const contentScripts = [];
+  // Only the General extension carries the anti-detect userscript. Every
+  // extension has its own bridge for its own cosmetic CSS and counters.
+  if (categoryId === "general") {
+    contentScripts.push({
+      matches: ["<all_urls>"],
+      js: ["content/anti-detect.js"],
+      run_at: "document_start",
+      world: "MAIN",
+      all_frames: false,
+      match_about_blank: false,
+    });
+  }
+  contentScripts.push({
+    matches: ["<all_urls>"],
+    js: ["content/bridge.js"],
+    run_at: "document_start",
+    world: "ISOLATED",
+    all_frames: false,
+    match_about_blank: false,
+  });
+  return {
+    manifest_version: 3,
+    name,
+    short_name: meta.label,
+    description: EXTENSION_DESCRIPTIONS[categoryId],
+    version: VERSION,
+    default_locale: "es",
+    icons: {
+      16: "icons/icon-16.png",
+      32: "icons/icon-32.png",
+      48: "icons/icon-48.png",
+      96: "icons/icon-96.png",
+      128: "icons/icon-128.png",
+      256: "icons/icon-256.png",
+      512: "icons/icon-512.png",
+    },
+    action: {
+      default_title: name,
+      default_popup: "popup/popup.html",
+      default_icon: {
+        16: "icons/icon-16.png",
+        19: "icons/icon-19.png",
+        32: "icons/icon-32.png",
+        38: "icons/icon-38.png",
+      },
+    },
+    background: { service_worker: "background.js" },
+    permissions: [
+      "declarativeNetRequestWithHostAccess",
+      "declarativeNetRequestFeedback",
+      "storage",
+      "nativeMessaging",
+    ],
+    host_permissions: ["<all_urls>"],
+    content_scripts: contentScripts,
+    declarative_net_request: { rule_resources: ruleResources },
+  };
+}
+
 export function build({ root = process.cwd(), quiet = false } = {}) {
   const sourceDir = join(root, "filter-sources");
-  const extensionDir = join(root, "MuroCeroExtension", "Resources");
-  const rulesDir = join(extensionDir, "rules");
-  const generatedDir = join(extensionDir, "generated");
+  const extensionDir = join(root, "MuroCeroExtension");
+  const sharedDir = join(extensionDir, "Resources");
+  const extensionsDir = join(extensionDir, "Extensions");
   const webUiDir = join(root, "MuroCero", "WebUI");
-  const manifestPath = join(extensionDir, "manifest.json");
 
   mkdirSync(sourceDir, { recursive: true });
-  mkdirSync(rulesDir, { recursive: true });
-  mkdirSync(generatedDir, { recursive: true });
-
-  // Clean previously generated chunks so removed lists never leave stale files.
-  for (const entry of readdirSync(rulesDir)) {
-    if (/^[a-z0-9_]+_\d+\.json$/i.test(entry)) rmSync(join(rulesDir, entry));
-  }
+  mkdirSync(sharedDir, { recursive: true });
+  rmSync(extensionsDir, { recursive: true, force: true });
+  mkdirSync(extensionsDir, { recursive: true });
 
   const index = {
-    version: "2.0.0",
+    version: VERSION,
     maxRulesPerFile: MAX_RULES_PER_FILE,
     categories: {},
     totals: { network: 0, cosmetic: 0, free: 0, plus: 0 },
   };
   const cosmeticData = {};
   const catalogCategories = {};
-  const ruleResources = [];
   const reports = [];
-  let nextRuleId = 1;
+  const extensionOutputs = {};
+  const allRuleResources = {};
 
   // Read and parse every source first so allow rules can cancel matching
   // blocks even when they come from another category.
   const parsedCategories = CATEGORIES.map((category) => {
-    const sourcePath = join(sourceDir, `${category.id}.txt`);
+    const sourcePath = join(sourceDir, category.source || `${category.id}.txt`);
     if (!existsSync(sourcePath)) {
       throw new Error(`Missing filter source: ${sourcePath}`);
     }
@@ -843,6 +926,7 @@ export function build({ root = process.cwd(), quiet = false } = {}) {
     }
   }
   const allKeys = new Set();
+  const uniqueByCategory = {};
 
   for (const { category, parsed } of parsedCategories) {
     // Drop rules that duplicate a rule from an earlier category and blocks
@@ -857,21 +941,7 @@ export function build({ root = process.cwd(), quiet = false } = {}) {
       allKeys.add(key);
       uniqueRules.push(rule);
     }
-
-    const chunks = numberRulesetChunks(category.id, uniqueRules, MAX_RULES_PER_FILE, nextRuleId);
-    nextRuleId += uniqueRules.length;
-    for (const chunk of chunks) {
-      for (const rule of chunk.rules) {
-        const problem = validateRule(rule);
-        if (problem) throw new Error(`Invalid rule in ${chunk.path} (#${rule.id}): ${problem}`);
-      }
-      writeJson(join(extensionDir, chunk.path), chunk.rules);
-      ruleResources.push({
-        id: chunk.id,
-        enabled: category.id !== "plus",
-        path: chunk.path,
-      });
-    }
+    uniqueByCategory[category.id] = uniqueRules;
 
     const cosmetic = parsed.cosmetic;
     cosmeticData[category.id] = {
@@ -885,19 +955,12 @@ export function build({ root = process.cwd(), quiet = false } = {}) {
     const cosmeticCount = cosmetic.counts.total;
     const totalCount = networkCount + cosmeticCount;
     const duplicatesRemoved = parsed.network.length - networkCount;
-
     index.categories[category.id] = {
       free: category.free,
       rules: networkCount,
       cosmetic: cosmeticCount,
       total: totalCount,
-      chunks: chunks.map((chunk) => ({
-        id: chunk.id,
-        path: chunk.path,
-        rules: chunk.rules.length,
-        startId: chunk.rules[0]?.id ?? nextRuleId,
-        endId: chunk.rules[chunk.rules.length - 1]?.id ?? nextRuleId,
-      })),
+      chunks: [],
     };
     catalogCategories[category.id] = {
       free: category.free,
@@ -912,13 +975,117 @@ export function build({ root = process.cwd(), quiet = false } = {}) {
 
     reports.push({
       category: category.id,
+      extension: category.bundle || null,
       sourceLines: parsed.lines,
       network: networkCount,
       cosmetic: cosmeticCount,
       duplicatesRemoved,
-      chunks: chunks.length,
+      chunks: 0,
       skipped: parsed.skipped,
     });
+  }
+
+  // Each extension gets its own manifest, generated index, cosmetic data and
+  // rules folder. Rule IDs restart at 1 in each extension, as Safari expects.
+  for (const meta of EXTENSION_CATEGORIES) {
+    const scope = meta.id === "custom" ? ["custom", "plus"] : [meta.id];
+    const resDir = join(extensionsDir, meta.id, "Resources");
+    const rulesDir = join(resDir, "rules");
+    const generatedDir = join(resDir, "generated");
+    mkdirSync(rulesDir, { recursive: true });
+    mkdirSync(generatedDir, { recursive: true });
+
+    const scopedIndex = {
+      version: VERSION,
+      extensionCategory: meta.id,
+      maxRulesPerFile: MAX_RULES_PER_FILE,
+      categories: {},
+      totals: { network: 0, cosmetic: 0, free: 0, plus: 0 },
+    };
+    const scopedCosmetic = {};
+    const scopedCatalog = {};
+    const ruleResources = [];
+    let nextRuleId = 1;
+
+    for (const categoryId of scope) {
+      const category = CATEGORIES.find((entry) => entry.id === categoryId);
+      const uniqueRules = uniqueByCategory[categoryId] || [];
+      const chunks = numberRulesetChunks(categoryId, uniqueRules, MAX_RULES_PER_FILE, nextRuleId);
+      nextRuleId += uniqueRules.length;
+      const chunkIndex = [];
+      for (const chunk of chunks) {
+        for (const rule of chunk.rules) {
+          const problem = validateRule(rule);
+          if (problem) throw new Error(`Invalid rule in ${meta.bundle}/${chunk.path} (#${rule.id}): ${problem}`);
+        }
+        writeJson(join(resDir, chunk.path), chunk.rules);
+        ruleResources.push({
+          id: chunk.id,
+          enabled: categoryId !== "plus",
+          path: chunk.path,
+        });
+        const entry = {
+          id: chunk.id,
+          path: chunk.path,
+          rules: chunk.rules.length,
+          startId: chunk.rules[0]?.id ?? nextRuleId,
+          endId: chunk.rules[chunk.rules.length - 1]?.id ?? nextRuleId,
+        };
+        chunkIndex.push(entry);
+        index.categories[categoryId].chunks.push({
+          ...entry,
+          path: `Extensions/${meta.id}/Resources/${entry.path}`,
+          extension: meta.id,
+        });
+      }
+      const networkCount = uniqueRules.length;
+      const cosmetic = cosmeticData[categoryId];
+      const cosmeticCount = index.categories[categoryId].cosmetic;
+      const totalCount = networkCount + cosmeticCount;
+      scopedIndex.categories[categoryId] = {
+        free: category.free,
+        rules: networkCount,
+        cosmetic: cosmeticCount,
+        total: totalCount,
+        chunks: chunkIndex,
+      };
+      scopedIndex.totals.network += networkCount;
+      scopedIndex.totals.cosmetic += cosmeticCount;
+      if (category.free) scopedIndex.totals.free += totalCount;
+      else scopedIndex.totals.plus += totalCount;
+      scopedCosmetic[categoryId] = cosmetic;
+      scopedCatalog[categoryId] = catalogCategories[categoryId];
+      const report = reports.find((entry) => entry.category === categoryId);
+      if (report) report.chunks = chunks.length;
+    }
+
+    scopedIndex.totals.freeNetwork = scope.filter((id) => id !== "plus").reduce((sum, id) => sum + scopedIndex.categories[id].rules, 0);
+    scopedIndex.totals.plusNetwork = scopedIndex.categories.plus?.rules || 0;
+
+    writeJson(join(resDir, "manifest.json"), extensionManifest(meta.id, ruleResources));
+    writeJson(join(generatedDir, "rules-index.json"), scopedIndex);
+    writeText(
+      join(generatedDir, "rules-index.js"),
+      `/* Generated by tools/build-rules.mjs. Do not edit. */\nglobalThis.MUROCERO_RULES_INDEX = ${JSON.stringify(scopedIndex)};\n`,
+    );
+    writeText(
+      join(generatedDir, "cosmetic-data.js"),
+      `/* Generated by tools/build-rules.mjs. Do not edit. */\nglobalThis.MuroCeroCosmetic = ${JSON.stringify(scopedCosmetic)};\n`,
+    );
+    const scopedCatalogData = {
+      version: VERSION,
+      builtAt: new Date().toISOString().slice(0, 10),
+      extensionCategory: meta.id,
+      maxRulesPerFile: MAX_RULES_PER_FILE,
+      categories: scopedCatalog,
+      totals: scopedIndex.totals,
+    };
+    writeText(
+      join(generatedDir, "catalog.js"),
+      `/* Generated by tools/build-rules.mjs. Do not edit. */\nglobalThis.MUROCERO_CATALOG = ${JSON.stringify(scopedCatalogData)};\n`,
+    );
+    extensionOutputs[meta.id] = { manifest: extensionManifest(meta.id, ruleResources), index: scopedIndex, catalog: scopedCatalogData, ruleResources };
+    allRuleResources[meta.id] = ruleResources;
   }
 
   // Keep WebKit's per-file promise visible in the generated index.
@@ -931,16 +1098,7 @@ export function build({ root = process.cwd(), quiet = false } = {}) {
   index.totals.freeNetwork = CATEGORIES.filter((c) => c.free).reduce((sum, c) => sum + index.categories[c.id].rules, 0);
   index.totals.plusNetwork = index.categories.plus?.rules || 0;
 
-  writeJson(join(generatedDir, "rules-index.json"), index);
-  writeText(
-    join(generatedDir, "rules-index.js"),
-    `/* Generated by tools/build-rules.mjs. Do not edit. */\nglobalThis.MUROCERO_RULES_INDEX = ${JSON.stringify(index)};\n`,
-  );
-  writeText(
-    join(generatedDir, "cosmetic-data.js"),
-    `/* Generated by tools/build-rules.mjs. Do not edit. */\nglobalThis.MuroCeroCosmetic = ${JSON.stringify(cosmeticData)};\n`,
-  );
-
+  // Global catalog for the app UI. Each extension keeps its own scoped copy.
   const catalog = {
     version: index.version,
     builtAt: new Date().toISOString().slice(0, 10),
@@ -950,21 +1108,22 @@ export function build({ root = process.cwd(), quiet = false } = {}) {
   };
   const catalogScript = `/* Generated by tools/build-rules.mjs. Do not edit. */\nglobalThis.MUROCERO_CATALOG = ${JSON.stringify(catalog)};\n`;
   writeText(join(webUiDir, "catalog.js"), catalogScript);
-  writeText(join(generatedDir, "catalog.js"), catalogScript);
 
-  // Refresh the manifest's static rulesets while preserving the rest.
-  if (existsSync(manifestPath)) {
-    const manifest = readJson(manifestPath);
-    manifest.declarative_net_request = { rule_resources: ruleResources };
-    writeJson(manifestPath, manifest);
-  }
+  // Compatibility copy for the General extension at the old Resources paths.
+  // Xcode copies the per-extension folders under Extensions/, not this copy.
+  const generalDir = join(extensionsDir, "general", "Resources");
+  rmSync(join(sharedDir, "rules"), { recursive: true, force: true });
+  rmSync(join(sharedDir, "generated"), { recursive: true, force: true });
+  rmSync(join(sharedDir, "manifest.json"), { force: true });
+  cpSync(generalDir, sharedDir, { recursive: true });
+  writeText(join(sharedDir, "generated", "catalog.js"), catalogScript);
 
   if (!quiet) {
     console.log("MuroCero rules built");
     for (const report of reports) {
       const skippedTotal = Object.values(report.skipped).reduce((sum, count) => sum + count, 0);
       console.log(
-        `  ${report.category.padEnd(10)} ${String(report.network).padStart(6)} network  ${String(report.cosmetic).padStart(5)} cosmetic  ${String(report.chunks).padStart(2)} file(s)  ${String(skippedTotal).padStart(6)} skipped`,
+        `  ${report.category.padEnd(10)} ${String(report.network).padStart(6)} network  ${String(report.cosmetic).padStart(5)} cosmetic  ${String(report.chunks).padStart(2)} file(s)  ${String(skippedTotal).padStart(6)} skipped  ${report.extension || "plus"}`,
       );
     }
     console.log(
@@ -972,7 +1131,7 @@ export function build({ root = process.cwd(), quiet = false } = {}) {
     );
   }
 
-  return { index, catalog, cosmeticData, reports, ruleResources };
+  return { index, catalog, cosmeticData, reports, ruleResources: allRuleResources, extensions: extensionOutputs };
 }
 
 const invokedDirectly = process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href;

@@ -2,6 +2,7 @@ import Foundation
 import WebKit
 import SafariServices
 import StoreKit
+import Darwin
 
 #if os(macOS)
 import AppKit
@@ -9,12 +10,47 @@ import AppKit
 import UIKit
 #endif
 
+/// Lightweight system-DNS probe. AdGuard DNS blocks well-known ad hosts and
+/// answers with 0.0.0.0 / ::. If the system resolver returns that for any of
+/// these hosts, AdGuard DNS is active for the device.
+enum MuroCeroDNSProbe {
+    static func isAdGuardActive() -> Bool {
+        let hosts = ["doubleclick.net", "pagead2.googlesyndication.com", "google-analytics.com"]
+        for host in hosts {
+            var hints = addrinfo()
+            hints.ai_family = AF_UNSPEC
+            hints.ai_socktype = SOCK_STREAM
+            var result: UnsafeMutablePointer<addrinfo>?
+            guard getaddrinfo(host, nil, &hints, &result) == 0, let first = result else { continue }
+            defer { freeaddrinfo(first) }
+            var pointer: UnsafeMutablePointer<addrinfo>? = first
+            while let info = pointer {
+                if let address = info.pointee.ai_addr {
+                    var buffer = [CChar](repeating: 0, count: Int(NI_MAXHOST))
+                    if getnameinfo(address, info.pointee.ai_addrlen, &buffer, socklen_t(buffer.count), nil, 0, NI_NUMERICHOST) == 0 {
+                        let ip = String(cString: buffer)
+                        if ip == "0.0.0.0" || ip == "127.0.0.1" || ip == "::" || ip == "::1" {
+                            return true
+                        }
+                    }
+                }
+                pointer = info.pointee.ai_next
+            }
+        }
+        return false
+    }
+}
+
 /// Receives calls from the web UI and replies through
 /// `window.__muroceroNative.receive(id, response)`.
 @MainActor
 final class NativeBridge: NSObject, ObservableObject, WKScriptMessageHandler {
     private weak var webView: WKWebView?
     private weak var store: StoreKitManager?
+
+    private var dnsActive: Bool?
+    private var dnsCheckedAt = Date.distantPast
+    private var dnsProbeRunning = false
 
     func connect(webView: WKWebView) {
         self.webView = webView
@@ -48,15 +84,17 @@ final class NativeBridge: NSObject, ObservableObject, WKScriptMessageHandler {
             if let store {
                 Task {
                     await store.refreshEntitlements()
-                    self.respondWithState(id: id)
+                    self.respondWithState(id: id, forceDns: true)
                 }
             } else {
-                respondWithState(id: id)
+                respondWithState(id: id, forceDns: true)
             }
         case "saveSettings":
             saveSettings(from: payload, id: id)
         case "openSafariSettings":
             openSafariSettings(id: id)
+        case "openDnsProfile":
+            openDnsProfile(id: id)
         case "purchasePlus":
             purchasePlus(id: id)
         case "restorePurchases":
@@ -138,8 +176,9 @@ final class NativeBridge: NSObject, ObservableObject, WKScriptMessageHandler {
     }
 
     private func openSafariSettings(id: String) {
+        let identifier = MuroCeroShared.extensionEntries.first?.bundleID ?? MuroCeroShared.extensionBundleID
         #if os(macOS)
-        SFSafariApplication.showPreferencesForExtension(withIdentifier: MuroCeroShared.extensionBundleID) { [weak self] error in
+        SFSafariApplication.showPreferencesForExtension(withIdentifier: identifier) { [weak self] error in
             Task { @MainActor in
                 if let error {
                     self?.respond(id: id, ok: false, error: error.localizedDescription)
@@ -149,23 +188,53 @@ final class NativeBridge: NSObject, ObservableObject, WKScriptMessageHandler {
             }
         }
         #else
-        if #available(iOS 26.2, *) {
-            SFSafariSettings.openExtensionsSettings(forIdentifiers: [MuroCeroShared.extensionBundleID]) { [weak self] error in
-                Task { @MainActor in
-                    if let error {
-                        self?.openAppSettingsFallback(id: id, message: error.localizedDescription)
-                    } else {
-                        self?.respondWithState(id: id)
-                    }
-                }
-            }
-        } else {
-            openAppSettingsFallback(id: id, message: nil)
+        // iOS has no public deep link to Safari's extension pane. Open this
+        // app's Settings page; the tutorial shows the exact path
+        // (Ajustes → Apps → Safari → Extensiones).
+        _ = identifier
+        openAppSettingsFallback(id: id, message: nil)
+        #endif
+    }
+
+    private func openDnsProfile(id: String) {
+        guard let url = Bundle.main.url(forResource: "murocero-adguard-dns", withExtension: "mobileconfig", subdirectory: "WebUI")
+            ?? Bundle.main.url(forResource: "murocero-adguard-dns", withExtension: "mobileconfig") else {
+            respond(id: id, ok: false, error: "dns-profile-missing")
+            return
         }
+        #if os(macOS)
+        if NSWorkspace.shared.open(url) {
+            respondWithState(id: id, extra: ["dnsProfileOpened": true])
+        } else {
+            respond(id: id, ok: false, error: "dns-profile-open-failed")
+        }
+        #else
+        guard let presenter = topViewController() else {
+            respond(id: id, ok: false, error: "dns-profile-presenter-missing")
+            return
+        }
+        let controller = UIActivityViewController(activityItems: [url], applicationActivities: nil)
+        if let popover = controller.popoverPresentationController {
+            popover.sourceView = presenter.view
+            popover.sourceRect = CGRect(x: presenter.view.bounds.midX, y: presenter.view.bounds.midY, width: 1, height: 1)
+            popover.permittedArrowDirections = []
+        }
+        presenter.present(controller, animated: true)
+        respondWithState(id: id, extra: ["dnsProfileShared": true])
         #endif
     }
 
     #if os(iOS)
+    private func topViewController() -> UIViewController? {
+        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+        let window = scenes.flatMap({ $0.windows }).first(where: { $0.isKeyWindow }) ?? scenes.first?.windows.first
+        var top = window?.rootViewController
+        while let presented = top?.presentedViewController {
+            top = presented
+        }
+        return top
+    }
+
     /// On iOS versions before 26.2 there is no public deep link to Safari's
     /// extension pane. Open this app's Settings page and let the tutorial show
     /// the exact path (Settings → Apps → Safari → Extensions).
@@ -188,50 +257,156 @@ final class NativeBridge: NSObject, ObservableObject, WKScriptMessageHandler {
 
     // MARK: - State
 
-    private func respondWithState(id: String, ok: Bool = true, extra: [String: Any] = [:]) {
+    private func respondWithState(id: String, ok: Bool = true, extra: [String: Any] = [:], forceDns: Bool = false) {
         #if os(macOS)
-        SFSafariExtensionManager.getStateOfSafariExtension(withIdentifier: MuroCeroShared.extensionBundleID) { [weak self] state, _ in
+        fetchMacExtensionStates { [weak self] states in
             Task { @MainActor in
-                var payload = self?.statePayload(extensionEnabled: state?.isEnabled) ?? [:]
-                for (key, value) in extra { payload[key] = value }
-                self?.respond(id: id, ok: ok, payload: payload)
+                self?.finishState(id: id, ok: ok, extra: extra, states: states, forceDns: forceDns)
             }
         }
         #else
-        // iOS has no public API for the Safari extension state. The extension
-        // writes a heartbeat into the shared App Group each time it runs, so
-        // the app can show real activity instead of a fixed label.
-        let defaults = MuroCeroShared.defaults()
-        let lastActive = defaults.double(forKey: MuroCeroShared.lastActiveKey)
-        let recent = lastActive > 0 && Date().timeIntervalSince1970 - lastActive < 86_400
-        var payload = statePayload(extensionEnabled: recent)
-        payload["extensionLastActive"] = lastActive
-        for (key, value) in extra { payload[key] = value }
-        respond(id: id, ok: ok, payload: payload)
+        finishState(id: id, ok: ok, extra: extra, states: iosExtensionStates(), forceDns: forceDns)
         #endif
     }
 
-    private func statePayload(extensionEnabled: Bool?) -> [String: Any] {
+    private func finishState(id: String, ok: Bool, extra: [String: Any], states: [String: Any], forceDns: Bool) {
+        withDnsStatus(force: forceDns) { [weak self] dns in
+            Task { @MainActor in
+                guard let self else { return }
+                let defaults = MuroCeroShared.defaults()
+                if let data = try? JSONSerialization.data(withJSONObject: states),
+                   let text = String(data: data, encoding: .utf8) {
+                    defaults.set(text, forKey: MuroCeroShared.extensionStatesKey)
+                }
+                if let dns {
+                    defaults.set(dns, forKey: MuroCeroShared.dnsActiveKey)
+                }
+                var payload = self.statePayload(extensions: states, dnsActive: dns)
+                for (key, value) in extra { payload[key] = value }
+                self.respond(id: id, ok: ok, payload: payload)
+            }
+        }
+    }
+
+    #if os(macOS)
+    private func fetchMacExtensionStates(completion: @escaping ([String: Any]) -> Void) {
+        let group = DispatchGroup()
+        let lock = NSLock()
+        var result: [String: Any] = [:]
+        for entry in MuroCeroShared.extensionEntries {
+            group.enter()
+            SFSafariExtensionManager.getStateOfSafariExtension(withIdentifier: entry.bundleID) { state, _ in
+                lock.lock()
+                result[entry.id] = state.map { $0.isEnabled } ?? NSNull()
+                lock.unlock()
+                group.leave()
+            }
+        }
+        group.notify(queue: .main) {
+            completion(result)
+        }
+    }
+    #else
+    private func iosExtensionStates() -> [String: Any] {
+        let defaults = MuroCeroShared.defaults()
+        let now = Date().timeIntervalSince1970
+        // No public API exposes Safari's extension switches on iOS. Each
+        // extension writes a heartbeat while Safari runs it; no recent beat
+        // means it is off or not running, so the app warns instead of claiming
+        // protection is on.
+        let window: TimeInterval = 600
+        var result: [String: Any] = [:]
+        for entry in MuroCeroShared.extensionEntries {
+            let stamp = defaults.double(forKey: MuroCeroShared.lastActiveKey(for: entry.id))
+            result[entry.id] = stamp > 0 && now - stamp < window
+        }
+        return result
+    }
+    #endif
+
+    private func withDnsStatus(force: Bool = false, completion: @escaping (Bool?) -> Void) {
+        if !force, dnsActive != nil, Date().timeIntervalSince(dnsCheckedAt) < 30 {
+            completion(dnsActive)
+            return
+        }
+        if dnsProbeRunning {
+            completion(dnsActive)
+            return
+        }
+        dnsProbeRunning = true
+        DispatchQueue.global(qos: .utility).async {
+            let detected = MuroCeroDNSProbe.isAdGuardActive()
+            DispatchQueue.main.async { [weak self] in
+                guard let self else { return }
+                self.dnsProbeRunning = false
+                self.dnsActive = detected
+                self.dnsCheckedAt = Date()
+                completion(detected)
+            }
+        }
+    }
+
+    private func statePayload(extensions: [String: Any], dnsActive: Bool?) -> [String: Any] {
         let defaults = MuroCeroShared.defaults()
         let isPlus = (store?.isPlus ?? defaults.bool(forKey: MuroCeroShared.plusKey)) || MuroCeroShared.hasSecretPlusUnlock(in: defaults)
         let product = store?.product
+
+        // Overall state is true only when every category is on.
+        var allEnabled = true
+        for entry in MuroCeroShared.extensionEntries {
+            if (extensions[entry.id] as? Bool) != true {
+                allEnabled = false
+                break
+            }
+        }
 
         var payload: [String: Any] = [
             "isPlus": isPlus,
             "productAvailable": product != nil,
             "productPrice": product?.displayPrice ?? "",
             "settings": defaults.string(forKey: MuroCeroShared.settingsKey) ?? "",
-            "stats": decodeJSONObject(defaults.string(forKey: MuroCeroShared.statsKey)) ?? [:],
+            "stats": aggregatedStats(defaults: defaults),
             "platform": platformName,
             "fallback": false,
             "extensionLastActive": defaults.double(forKey: MuroCeroShared.lastActiveKey),
+            "extensions": extensions,
+            "extensionEnabled": allEnabled,
         ]
-        if let extensionEnabled {
-            payload["extensionEnabled"] = extensionEnabled
+        if let dnsActive {
+            payload["dnsActive"] = dnsActive
         } else {
-            payload["extensionEnabled"] = NSNull()
+            payload["dnsActive"] = NSNull()
         }
         return payload
+    }
+
+    private func aggregatedStats(defaults: UserDefaults) -> [String: Any] {
+        var totals: [String: Int] = [:]
+        var passthrough: [String: Any] = [:]
+        var foundAny = false
+        let maxKeys = Set(["lastMatchedAt", "updatedAt"])
+        for entry in MuroCeroShared.extensionEntries {
+            guard let stats = decodeJSONObject(defaults.string(forKey: MuroCeroShared.statsKey(for: entry.id))) else { continue }
+            foundAny = true
+            for (key, value) in stats {
+                if let number = value as? NSNumber {
+                    let intValue = number.intValue
+                    if maxKeys.contains(key) {
+                        totals[key] = max(totals[key] ?? 0, intValue)
+                    } else {
+                        totals[key] = (totals[key] ?? 0) + intValue
+                    }
+                } else {
+                    passthrough[key] = value
+                }
+            }
+        }
+        if !foundAny, let legacy = decodeJSONObject(defaults.string(forKey: MuroCeroShared.statsKey)) {
+            return legacy
+        }
+        var result = passthrough
+        for (key, value) in totals { result[key] = value }
+        return result
     }
 
     private func decodeJSONObject(_ text: String?) -> [String: Any]? {
