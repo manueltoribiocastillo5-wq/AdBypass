@@ -25,7 +25,7 @@ const categoryResources = (id, ...parts) => ext("Extensions", id, "Resources", .
 const extensionManifestPath = (id) => categoryResources(id, "manifest.json");
 
 test("six independent Safari extension manifests are complete", () => {
-  assert.equal(VERSION, "2.0.1");
+  assert.equal(VERSION, "2.0.2");
   assert.deepEqual(EXTENSION_CATEGORIES.map((entry) => entry.id), ["general", "other", "custom", "privacy", "social", "security"]);
   assert.deepEqual(EXTENSION_CATEGORIES.map((entry) => entry.label), ["General", "Otros", "Personalizado", "Privacidad", "Redes sociales", "Seguridad"]);
 
@@ -33,7 +33,7 @@ test("six independent Safari extension manifests are complete", () => {
   for (const meta of EXTENSION_CATEGORIES) {
     const manifest = readJson(extensionManifestPath(meta.id));
     assert.equal(manifest.manifest_version, 3);
-    assert.equal(manifest.version, "2.0.1");
+    assert.equal(manifest.version, "2.0.2");
     assert.equal(manifest.default_locale, "es");
     assert.ok(manifest.name.includes(meta.label), `${meta.id} manifest name should include ${meta.label}`);
     assert.ok(!names.has(manifest.name), "extension names must be distinct");
@@ -71,7 +71,7 @@ test("six independent Safari extension manifests are complete", () => {
   ]) {
     assert.ok(existsSync(ext(path)), `missing runtime resource ${path}`);
   }
-  assert.equal(readJson(ext("Resources/manifest.json")).version, "2.0.1");
+  assert.equal(readJson(ext("Resources/manifest.json")).version, "2.0.2");
   for (const locale of ["es", "en"]) {
     const messages = readJson(ext("Resources", "_locales", locale, "messages.json"));
     for (const key of ["extensionName", "extensionDescription", "actionTitle"]) {
@@ -91,7 +91,7 @@ test("all six extensions split rulesets below 25k with unique ids and valid WebK
     const resources = manifest.declarative_net_request.rule_resources;
     const index = readJson(categoryResources(meta.id, "generated", "rules-index.json"));
     assert.equal(index.extensionCategory, meta.id);
-    assert.equal(index.version, "2.0.1");
+    assert.equal(index.version, "2.0.2");
     assert.equal(new Set(resources.map((resource) => resource.id)).size, resources.length, `${meta.id} duplicate ruleset ids`);
     assert.ok(resources.length >= 1, `${meta.id} has no ruleset`);
 
@@ -155,7 +155,7 @@ test("all six extensions split rulesets below 25k with unique ids and valid WebK
   assert.ok(freeChunks > 100_000, "the free tier should contain the full blocklists");
 
   const catalog = loadGlobalScript("MuroCero/WebUI/catalog.js", "MUROCERO_CATALOG");
-  assert.equal(catalog.version, "2.0.1");
+  assert.equal(catalog.version, "2.0.2");
   assert.equal(catalog.totals.network, networkTotal);
   assert.equal(catalog.totals.cosmetic, cosmeticTotal);
   assert.equal(catalog.totals.free + catalog.totals.plus, catalog.totals.network + catalog.totals.cosmetic);
@@ -240,7 +240,7 @@ test("all five UI languages have identical keys and cover every key used by the 
     }
   }
   for (const key of ["home.on", "home.off", "home.catTitle", "home.warnExtensions", "cat.general", "cat.other", "cat.custom", "cat.privacy", "cat.social", "cat.security", "dns.title", "dns.activate", "dns.deactivate", "dns.statusOn", "dns.statusOff", "toast.dnsEnabled"]) {
-    assert.ok(referenceKeys.includes(key), `missing 2.0.1 key ${key}`);
+    assert.ok(referenceKeys.includes(key), `missing 2.0.2 key ${key}`);
   }
 });
 
@@ -321,8 +321,8 @@ test("Xcode project, plists, entitlements, scheme and icons are complete for six
   }
   assert.ok(text.includes("PRODUCT_BUNDLE_IDENTIFIER = com.murocero.app.dnsproxy;"), "missing DNS proxy bundle id");
   assert.ok(text.includes("MuroCeroDNSProxy.appex in Embed Foundation Extensions"), "missing DNS proxy embed phase");
-  assert.ok(text.includes("MARKETING_VERSION = 2.0.1;"));
-  assert.ok(text.includes("CURRENT_PROJECT_VERSION = 4;"));
+  assert.ok(text.includes("MARKETING_VERSION = 2.0.2;"));
+  assert.ok(text.includes("CURRENT_PROJECT_VERSION = 5;"));
 
   const dnsInfo = readText(join(ROOT, "MuroCeroDNSProxy", "Info.plist"));
   assert.ok(dnsInfo.includes("com.apple.networkextension.dns-proxy"));
@@ -342,10 +342,10 @@ test("Xcode project, plists, entitlements, scheme and icons are complete for six
   const extInfo = readText(join(ROOT, "MuroCeroExtension", "Info.plist"));
   assert.ok(extInfo.includes("com.apple.Safari.web-extension"));
   assert.ok(extInfo.includes("$(PRODUCT_MODULE_NAME).SafariWebExtensionHandler"));
-  assert.ok(extInfo.includes("<string>2.0.1</string>"));
+  assert.ok(extInfo.includes("<string>2.0.2</string>"));
   const appInfo = readText(join(ROOT, "MuroCero", "Info.plist"));
   assert.ok(appInfo.includes("<string>APPL</string>"));
-  assert.ok(appInfo.includes("<string>2.0.1</string>"));
+  assert.ok(appInfo.includes("<string>2.0.2</string>"));
 
   for (const file of [
     "MuroCero/App/MuroCero-iOS.entitlements",

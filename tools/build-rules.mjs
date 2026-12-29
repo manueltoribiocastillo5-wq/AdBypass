@@ -27,7 +27,7 @@ export const MAX_REGEX_FILTER_LENGTH = 2_000;
 // keeps a high-value subset in source order. Network blocking is not capped.
 export const MAX_GENERIC_COSMETIC = 20_000;
 export const MAX_SPECIFIC_COSMETIC = 40_000;
-export const VERSION = "2.0.1";
+export const VERSION = "2.0.2";
 
 /**
  * Six independent Safari extensions, each with its own filter list, rulesets

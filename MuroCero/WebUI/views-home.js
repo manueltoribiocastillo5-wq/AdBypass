@@ -11,7 +11,7 @@ const EXTENSION_CATEGORIES = [
 
 function catalogData() {
   return globalThis.MUROCERO_CATALOG || {
-    version: "2.0.1",
+    version: "2.0.2",
     builtAt: "",
     categories: {},
     totals: { free: 0, plus: 0, network: 0, cosmetic: 0 },
@@ -227,7 +227,7 @@ function renderHome() {
 
     <footer class="home-footer">
       <p>${t("footer.line")}</p>
-      <p class="footer-small">${t("footer.small")} · v${escapeHtml(catalogData().version || "2.0.1")}</p>
+      <p class="footer-small">${t("footer.small")} · v${escapeHtml(catalogData().version || "2.0.2")}</p>
     </footer>
   </main>`;
 }

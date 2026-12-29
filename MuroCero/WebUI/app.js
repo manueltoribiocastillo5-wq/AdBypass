@@ -519,6 +519,7 @@ function renderSheet() {
     case "tutorial": return renderTutorialSheet();
     case "settings": return renderSettingsSheet();
     case "plus": return renderPlusSheet();
+    case "redeem": return renderRedeemSheet();
     case "dns": return renderDnsSheet();
     case "reset": return renderResetSheet();
     default: return "";
@@ -581,6 +582,12 @@ function showToast(message) {
 
 function closeSheet() {
   if (ui.sheet === "language" && !settings.language) return;
+  if (ui.sheet === "redeem") {
+    ui.codeFeedback = null;
+    ui.sheet = "plus";
+    render();
+    return;
+  }
   if (ui.sheet === "plus") {
     ui.codeFeedback = null;
     ui.restoreFeedback = null;
@@ -904,6 +911,17 @@ function handleAction(action, element) {
       ui.sheet = "plus";
       ui.codeFeedback = null;
       ui.restoreFeedback = null;
+      render();
+      break;
+    case "open-redeem":
+      ui.sheet = "redeem";
+      ui.codeFeedback = null;
+      render();
+      setTimeout(() => document.getElementById("plus-code")?.focus(), 40);
+      break;
+    case "close-redeem":
+      ui.codeFeedback = null;
+      ui.sheet = "plus";
       render();
       break;
     case "open-dns":

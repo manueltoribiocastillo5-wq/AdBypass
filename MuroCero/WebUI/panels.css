@@ -2230,3 +2230,72 @@
     width: 100%;
   }
 }
+
+/* MuroCero 2.0.2 — dedicated Plus code redeem sheet */
+.code-launch {
+  display: grid;
+  gap: 14px;
+}
+
+.redeem-sheet {
+  width: min(440px, calc(100vw - 28px));
+  max-height: calc(var(--vv-height, 100dvh) - 32px);
+  border-radius: 22px;
+  background: #141923;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.62);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.redeem-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 18px 20px 14px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  flex-shrink: 0;
+}
+
+.redeem-close {
+  position: relative;
+  z-index: 2;
+  flex-shrink: 0;
+}
+
+.redeem-body {
+  padding: 18px 20px 22px;
+  display: grid;
+  gap: 12px;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.redeem-lead {
+  margin: 0;
+  color: rgba(235, 240, 248, 0.78);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.redeem-label {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: rgba(235, 240, 248, 0.7);
+}
+
+.redeem-input {
+  width: 100%;
+  box-sizing: border-box;
+  font-size: 16px;
+}
+
+.redeem-actions {
+  display: grid;
+  gap: 10px;
+  margin-top: 4px;
+}
+

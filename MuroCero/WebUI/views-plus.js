@@ -19,7 +19,7 @@ function renderPlusSheet() {
 
   const codeBox = plus
     ? ""
-    : `<section class="code-card" id="plus-code-card" aria-labelledby="code-title">
+    : `<section class="code-card code-launch" id="plus-code-card" aria-labelledby="code-title">
         <div class="code-head">
           <span class="tile tile-violet">${icon("gift", 18)}</span>
           <div class="code-copy">
@@ -27,11 +27,7 @@ function renderPlusSheet() {
             <p>${t("plus.codeLead")}</p>
           </div>
         </div>
-        <div class="code-row">
-          <input class="code-input ${ui.codeFeedback?.tone === "error" ? "is-error" : ""}" id="plus-code" type="text" inputmode="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="${escapeHtml(t("plus.codePlaceholder"))}" aria-label="${escapeHtml(t("plus.codeTitle"))}" aria-invalid="${ui.codeFeedback?.tone === "error" ? "true" : "false"}" />
-          <button class="btn btn-primary code-apply" id="plus-code-apply" type="button" data-action="redeem-code">${icon("check", 16)}<span>${t("plus.codeApply")}</span></button>
-        </div>
-        <p class="code-feedback ${ui.codeFeedback?.tone === "ok" ? "is-ok" : ui.codeFeedback?.tone === "error" ? "is-error" : "is-empty"}" id="code-feedback" role="status" aria-live="polite"${ui.codeFeedback ? "" : " hidden"}>${ui.codeFeedback ? escapeHtml(ui.codeFeedback.text) : ""}</p>
+        <button class="btn btn-primary btn-block" id="plus-code-open" type="button" data-action="open-redeem">${icon("gift", 16)}<span>${t("plus.codeTitle")}</span></button>
       </section>`;
 
   const plusCta = plus
@@ -103,6 +99,32 @@ function renderResetSheet() {
       <div class="confirm-actions">
         <button class="btn btn-soft" type="button" data-action="close-sheet">${t("reset.cancel")}</button>
         <button class="btn btn-danger" type="button" data-action="reset-apply">${t("reset.confirm")}</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+function renderRedeemSheet() {
+  const err = ui.codeFeedback?.tone === "error";
+  const ok = ui.codeFeedback?.tone === "ok";
+  return `<div class="overlay overlay-center" data-action="backdrop">
+    <div class="sheet redeem-sheet" role="dialog" aria-modal="true" aria-labelledby="redeem-title">
+      <header class="sheet-header redeem-header">
+        <div class="sheet-header-title">
+          <span class="tile tile-violet">${icon("gift", 18)}</span>
+          <h2 id="redeem-title">${t("plus.codeTitle")}</h2>
+        </div>
+        <button class="close-btn redeem-close" type="button" data-action="close-redeem" aria-label="${t("plus.close")}">${icon("x", 20)}</button>
+      </header>
+      <div class="redeem-body">
+        <p class="redeem-lead">${t("plus.codeLead")}</p>
+        <label class="redeem-label" for="plus-code">${t("plus.codeTitle")}</label>
+        <input class="code-input redeem-input ${err ? "is-error" : ""}" id="plus-code" type="text" inputmode="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="${escapeHtml(t("plus.codePlaceholder"))}" aria-label="${escapeHtml(t("plus.codeTitle"))}" aria-invalid="${err ? "true" : "false"}" />
+        <p class="code-feedback ${ok ? "is-ok" : err ? "is-error" : "is-empty"}" id="code-feedback" role="status" aria-live="polite"${ui.codeFeedback ? "" : " hidden"}>${ui.codeFeedback ? escapeHtml(ui.codeFeedback.text) : ""}</p>
+        <div class="redeem-actions">
+          <button class="btn btn-primary btn-block" id="plus-code-apply" type="button" data-action="redeem-code">${icon("check", 16)}<span>${t("plus.codeApply")}</span></button>
+          <button class="btn btn-soft btn-block" type="button" data-action="close-redeem">${t("plus.closeCta")}</button>
+        </div>
       </div>
     </div>
   </div>`;
