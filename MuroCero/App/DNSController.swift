@@ -35,7 +35,6 @@ enum MuroCeroDNS {
             let settings = NEDNSOverHTTPSSettings(servers: bootstrapServers)
             settings.serverURL = dohServerURL
             manager.dnsSettings = settings
-            manager.isEnabled = true
             manager.saveToPreferences { error in
                 DispatchQueue.main.async {
                     if let error {
@@ -56,8 +55,7 @@ enum MuroCeroDNS {
                 DispatchQueue.main.async { completion(.failure(error)) }
                 return
             }
-            manager.isEnabled = false
-            manager.saveToPreferences { error in
+            manager.removeFromPreferences { error in
                 DispatchQueue.main.async {
                     if let error {
                         completion(.failure(error))
