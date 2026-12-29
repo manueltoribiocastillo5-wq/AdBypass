@@ -83,7 +83,7 @@ function renderSettingsSheet() {
     toggleRow("lock", "mint", "blockSecurity", t("set.security"), t("set.securitySub")),
     toggleRow("wall", "mint", "bypassEnabled", t("set.bypass"), t("set.bypassSub")),
     advancedRow,
-    actionRow("dns", "teal", t("dns.title"), t("dns.cardSubUnknown"), "open-dns"),
+    actionRow("dns", "teal", t("dns.title"), dnsInfo().on === true ? t("dns.cardSubActive") : dnsInfo().on === false ? t("dns.cardSubOff") : t("dns.cardSubUnknown"), "open-dns"),
     actionRow("external", "blue", t("set.openSafari"), t("set.openSafariSub"), "open-safari-settings"),
   ];
 

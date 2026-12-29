@@ -22,7 +22,9 @@ SCHEME_DIR = PROJECT_DIR / "xcshareddata" / "xcschemes"
 SCHEME = SCHEME_DIR / "MuroCero.xcscheme"
 
 VERSION = "2.0.1"
-BUILD_NUMBER = "3"
+BUILD_NUMBER = "4"
+DNS_PROXY_BUNDLE = "MuroCeroDNSProxy"
+DNS_PROXY_BUNDLE_ID = "com.murocero.app.dnsproxy"
 
 CATEGORIES = [
     ("general", "MuroCeroGeneral", "MuroCero General"),
@@ -57,6 +59,7 @@ class Obj:
 project = Obj("project", "Project object")
 app_target = Obj("target:app", "MuroCero")
 ext_targets = {cid: Obj(f"target:ext:{cid}", bundle) for cid, bundle, _ in CATEGORIES}
+dns_target = Obj("target:dnsproxy", DNS_PROXY_BUNDLE)
 main_group = Obj("group:main", "Main")
 products_group = Obj("group:products", "Products")
 app_group = Obj("group:MuroCero", "MuroCero")
@@ -65,6 +68,7 @@ ext_group = Obj("group:MuroCeroExtension", "MuroCeroExtension")
 shared_res_group = Obj("group:MuroCeroExtension/Resources", "Resources")
 extensions_group = Obj("group:MuroCeroExtension/Extensions", "Extensions")
 category_groups = {cid: Obj(f"group:Extensions/{cid}", f"{cid.capitalize()} Resources") for cid, _, _ in CATEGORIES}
+dns_group = Obj("group:MuroCeroDNSProxy", "MuroCeroDNSProxy")
 
 # File references: key -> (path, file type, source tree, comment)
 FILE_REFS: dict[str, tuple[str, str, str, str]] = {
@@ -73,6 +77,7 @@ FILE_REFS: dict[str, tuple[str, str, str, str]] = {
     "ContentView.swift": ("ContentView.swift", "sourcecode.swift", "<group>", "ContentView.swift"),
     "WebView.swift": ("WebView.swift", "sourcecode.swift", "<group>", "WebView.swift"),
     "NativeBridge.swift": ("NativeBridge.swift", "sourcecode.swift", "<group>", "NativeBridge.swift"),
+    "DNSController.swift": ("DNSController.swift", "sourcecode.swift", "<group>", "DNSController.swift"),
     "StoreKitManager.swift": ("StoreKitManager.swift", "sourcecode.swift", "<group>", "StoreKitManager.swift"),
     "SharedConfig.swift": ("SharedConfig.swift", "sourcecode.swift", "<group>", "SharedConfig.swift"),
     "SafariWebExtensionHandler.swift": ("SafariWebExtensionHandler.swift", "sourcecode.swift", "<group>", "SafariWebExtensionHandler.swift"),
@@ -89,6 +94,11 @@ FILE_REFS: dict[str, tuple[str, str, str, str]] = {
     "shared:content": ("content", "folder", "<group>", "content"),
     "shared:popup": ("popup", "folder", "<group>", "popup"),
     "shared:icons": ("icons", "folder", "<group>", "icons"),
+    "DNSProxyProvider.swift": ("DNSProxyProvider.swift", "sourcecode.swift", "<group>", "DNSProxyProvider.swift"),
+    "dnsproxy-Info.plist": ("Info.plist", "text.plist.xml", "<group>", "Info.plist"),
+    "dnsproxy-iOS.entitlements": ("MuroCeroDNSProxy-iOS.entitlements", "text.plist.entitlements", "<group>", "MuroCeroDNSProxy-iOS.entitlements"),
+    "dnsproxy-macOS.entitlements": ("MuroCeroDNSProxy-macOS.entitlements", "text.plist.entitlements", "<group>", "MuroCeroDNSProxy-macOS.entitlements"),
+    "dnsprod": (f"{DNS_PROXY_BUNDLE}.appex", "wrapper.app-extension", "BUILT_PRODUCTS_DIR", f"{DNS_PROXY_BUNDLE}.appex"),
 }
 
 for cid, bundle, _ in CATEGORIES:
@@ -107,12 +117,15 @@ def add_build(target: str, phase: str, key: str, settings: str | None = None):
     BUILD_FILES.append((target, phase, key, f"{FILE_REFS[key][3]} in {phase}", settings))
 
 
-for name in ("MuroCeroApp.swift", "ContentView.swift", "WebView.swift", "NativeBridge.swift", "StoreKitManager.swift", "SharedConfig.swift"):
+for name in ("MuroCeroApp.swift", "ContentView.swift", "WebView.swift", "NativeBridge.swift", "DNSController.swift", "StoreKitManager.swift", "SharedConfig.swift"):
     add_build("app", "Sources", name)
 add_build("app", "Resources", "Assets.xcassets")
 add_build("app", "Resources", "WebUI")
 for cid, _, _ in CATEGORIES:
     add_build("app", "Embed Foundation Extensions", f"extprod:{cid}", "settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); };")
+add_build("app", "Embed Foundation Extensions", "dnsprod", "settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); };")
+
+add_build("dnsproxy", "Sources", "DNSProxyProvider.swift")
 
 for cid, _, _ in CATEGORIES:
     target_key = f"ext:{cid}"
@@ -128,6 +141,9 @@ phases: dict[str, Obj] = {
     "app.Frameworks": Obj("phase:app.Frameworks", "Frameworks"),
     "app.Resources": Obj("phase:app.Resources", "Resources"),
     "app.Embed": Obj("phase:app.Embed", "Embed Foundation Extensions"),
+    "dnsproxy.Sources": Obj("phase:dnsproxy.Sources", "Sources"),
+    "dnsproxy.Frameworks": Obj("phase:dnsproxy.Frameworks", "Frameworks"),
+    "dnsproxy.Resources": Obj("phase:dnsproxy.Resources", "Resources"),
 }
 for cid, _, _ in CATEGORIES:
     phases[f"ext:{cid}.Sources"] = Obj(f"phase:ext:{cid}.Sources", "Sources")
@@ -136,10 +152,13 @@ for cid, _, _ in CATEGORIES:
 
 proxies = {cid: Obj(f"proxy:ext:{cid}", "PBXContainerItemProxy") for cid, _, _ in CATEGORIES}
 dependencies = {cid: Obj(f"dependency:ext:{cid}", "PBXTargetDependency") for cid, _, _ in CATEGORIES}
+dns_proxy = Obj("proxy:dnsproxy", "PBXContainerItemProxy")
+dns_dependency = Obj("dependency:dnsproxy", "PBXTargetDependency")
 
 project_list = Obj("configlist:project", 'Build configuration list for PBXProject "MuroCero"')
 app_list = Obj("configlist:app", 'Build configuration list for PBXNativeTarget "MuroCero"')
 ext_lists = {cid: Obj(f"configlist:ext:{cid}", f'Build configuration list for PBXNativeTarget "{bundle}"') for cid, bundle, _ in CATEGORIES}
+dns_list = Obj("configlist:dnsproxy", f'Build configuration list for PBXNativeTarget "{DNS_PROXY_BUNDLE}"')
 configs = {
     "project.Debug": Obj("config:project:Debug", "Debug"),
     "project.Release": Obj("config:project:Release", "Release"),
@@ -149,6 +168,8 @@ configs = {
 for cid, _, _ in CATEGORIES:
     configs[f"ext:{cid}.Debug"] = Obj(f"config:ext:{cid}:Debug", "Debug")
     configs[f"ext:{cid}.Release"] = Obj(f"config:ext:{cid}:Release", "Release")
+configs["dnsproxy.Debug"] = Obj("config:dnsproxy:Debug", "Debug")
+configs["dnsproxy.Release"] = Obj("config:dnsproxy:Release", "Release")
 
 # MARK: - Settings
 
@@ -256,6 +277,33 @@ def ext_common(cid: str, bundle: str, display_name: str) -> str:
 				TARGETED_DEVICE_FAMILY = "1,2";"""
 
 
+DNS_COMMON = f"""\
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				\"CODE_SIGN_ENTITLEMENTS[sdk=iphone*]\" = \"MuroCeroDNSProxy/MuroCeroDNSProxy-iOS.entitlements\";
+				\"CODE_SIGN_ENTITLEMENTS[sdk=macosx*]\" = \"MuroCeroDNSProxy/MuroCeroDNSProxy-macOS.entitlements\";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = {BUILD_NUMBER};
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = \"MuroCeroDNSProxy/Info.plist\";
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					\"$(inherited)\",
+					\"@executable_path/Frameworks\",
+					\"@executable_path/../../Frameworks\",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 15.0;
+				MARKETING_VERSION = {VERSION};
+				PRODUCT_BUNDLE_IDENTIFIER = {DNS_PROXY_BUNDLE_ID};
+				PRODUCT_NAME = {DNS_PROXY_BUNDLE};
+				SDKROOT = auto;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = \"iphoneos iphonesimulator macosx\";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = \"1,2\";"""
+
+
 def xc_build_config(obj: Obj, name: str, settings: str) -> str:
     return f"""\t\t{obj.id} /* {obj.comment} */ = {{
 \t\t\tisa = XCBuildConfiguration;
@@ -313,6 +361,13 @@ for cid, bundle, _ in CATEGORIES:
 \t\t\tremoteGlobalIDString = {ext_targets[cid].id};
 \t\t\tremoteInfo = {bundle};
 \t\t}};""")
+lines.append(f"""\t\t{dns_proxy.id} /* PBXContainerItemProxy */ = {{
+\t\t\tisa = PBXContainerItemProxy;
+\t\t\tcontainerPortal = {project.id} /* Project object */;
+\t\t\tproxyType = 1;
+\t\t\tremoteGlobalIDString = {dns_target.id};
+\t\t\tremoteInfo = {DNS_PROXY_BUNDLE};
+\t\t}};""")
 lines.append("/* End PBXContainerItemProxy section */")
 
 # PBXCopyFilesBuildPhase
@@ -340,7 +395,7 @@ lines.append("/* End PBXFileReference section */")
 
 # PBXFrameworksBuildPhase
 lines += ["", "/* Begin PBXFrameworksBuildPhase section */"]
-for key in ["app.Frameworks"] + [f"ext:{cid}.Frameworks" for cid, _, _ in CATEGORIES]:
+for key in ["app.Frameworks", "dnsproxy.Frameworks"] + [f"ext:{cid}.Frameworks" for cid, _, _ in CATEGORIES]:
     obj = phases[key]
     lines.append(f"""\t\t{obj.id} /* Frameworks */ = {{
 \t\t\tisa = PBXFrameworksBuildPhase;
@@ -353,7 +408,7 @@ lines.append("/* End PBXFrameworksBuildPhase section */")
 
 # PBXGroup
 app_group_children = [app_src_group, file_obj["WebUI"], file_obj["app-Info.plist"]]
-app_src_children = [file_obj[name] for name in ("MuroCeroApp.swift", "ContentView.swift", "WebView.swift", "NativeBridge.swift", "StoreKitManager.swift", "SharedConfig.swift")]
+app_src_children = [file_obj[name] for name in ("MuroCeroApp.swift", "ContentView.swift", "WebView.swift", "NativeBridge.swift", "DNSController.swift", "StoreKitManager.swift", "SharedConfig.swift")]
 app_src_children += [file_obj["Assets.xcassets"], file_obj["app-iOS.entitlements"], file_obj["app-macOS.entitlements"]]
 ext_group_children = [
     file_obj["SafariWebExtensionHandler.swift"],
@@ -364,14 +419,15 @@ ext_group_children = [
     extensions_group,
 ]
 shared_res_children = [file_obj[key] for key in ("background.js", "shared:_locales", "shared:content", "shared:popup", "shared:icons")]
-products_children = [file_obj["app"]] + [file_obj[f"extprod:{cid}"] for cid, _, _ in CATEGORIES]
+products_children = [file_obj["app"]] + [file_obj[f"extprod:{cid}"] for cid, _, _ in CATEGORIES] + [file_obj["dnsprod"]]
 
 lines += ["", "/* Begin PBXGroup section */"]
-lines.append(group(main_group, [app_group, ext_group, products_group], name="Main"))
+lines.append(group(main_group, [app_group, dns_group, ext_group, products_group], name="Main"))
 lines.append(group(products_group, products_children, path="Products"))
 lines.append(group(app_group, app_group_children, path="MuroCero"))
 lines.append(group(app_src_group, app_src_children, path="App"))
 lines.append(group(ext_group, ext_group_children, path="MuroCeroExtension"))
+lines.append(group(dns_group, [file_obj["DNSProxyProvider.swift"], file_obj["dnsproxy-Info.plist"], file_obj["dnsproxy-iOS.entitlements"], file_obj["dnsproxy-macOS.entitlements"]], path="MuroCeroDNSProxy"))
 lines.append(group(shared_res_group, shared_res_children, path="Resources"))
 lines.append(group(extensions_group, [category_groups[cid] for cid, _, _ in CATEGORIES], path="Extensions"))
 for cid, _, _ in CATEGORIES:
@@ -381,7 +437,7 @@ lines.append("/* End PBXGroup section */")
 
 # PBXNativeTarget
 lines += ["", "/* Begin PBXNativeTarget section */"]
-app_deps = "\n".join(f"\t\t\t\t{dependencies[cid].id} /* PBXTargetDependency */," for cid, _, _ in CATEGORIES)
+app_deps = "\n".join(f"\t\t\t\t{dependencies[cid].id} /* PBXTargetDependency */," for cid, _, _ in CATEGORIES) + f"\n\t\t\t\t{dns_dependency.id} /* PBXTargetDependency */,"
 lines.append(f"""\t\t{app_target.id} /* MuroCero */ = {{
 \t\t\tisa = PBXNativeTarget;
 \t\t\tbuildConfigurationList = {app_list.id} /* {app_list.comment} */;
@@ -420,14 +476,31 @@ for cid, bundle, _ in CATEGORIES:
 \t\t\tproductReference = {file_obj[f'extprod:{cid}'].id} /* {bundle}.appex */;
 \t\t\tproductType = "com.apple.product-type.app-extension";
 \t\t}};""")
+lines.append(f"""\t\t{dns_target.id} /* {DNS_PROXY_BUNDLE} */ = {{
+\t\t\tisa = PBXNativeTarget;
+\t\t\tbuildConfigurationList = {dns_list.id} /* {dns_list.comment} */;
+\t\t\tbuildPhases = (
+\t\t\t\t{phases['dnsproxy.Sources'].id} /* Sources */,
+\t\t\t\t{phases['dnsproxy.Frameworks'].id} /* Frameworks */,
+\t\t\t\t{phases['dnsproxy.Resources'].id} /* Resources */,
+\t\t\t);
+\t\t\tbuildRules = (
+\t\t\t);
+\t\t\tdependencies = (
+\t\t\t);
+\t\t\tname = {DNS_PROXY_BUNDLE};
+\t\t\tproductName = {DNS_PROXY_BUNDLE};
+\t\t\tproductReference = {file_obj['dnsprod'].id} /* {DNS_PROXY_BUNDLE}.appex */;
+\t\t\tproductType = \"com.apple.product-type.app-extension\";
+\t\t}};""")
 lines.append("/* End PBXNativeTarget section */")
 
 # PBXProject
 target_attrs = "\n".join(
     f"\t\t\t\t\t{target.id} = {{\n\t\t\t\t\t\tCreatedOnToolsVersion = 15.4;\n\t\t\t\t\t}};"
-    for target in [app_target] + [ext_targets[cid] for cid, _, _ in CATEGORIES]
+    for target in [app_target] + [ext_targets[cid] for cid, _, _ in CATEGORIES] + [dns_target]
 )
-targets_list = "\n".join(f"\t\t\t\t{target.id} /* {target.comment} */," for target in [app_target] + [ext_targets[cid] for cid, _, _ in CATEGORIES])
+targets_list = "\n".join(f"\t\t\t\t{target.id} /* {target.comment} */," for target in [app_target] + [ext_targets[cid] for cid, _, _ in CATEGORIES] + [dns_target])
 lines += ["", "/* Begin PBXProject section */", f"""\t\t{project.id} /* Project object */ = {{
 \t\t\tisa = PBXProject;
 \t\t\tattributes = {{
@@ -461,8 +534,8 @@ lines += ["", "/* Begin PBXProject section */", f"""\t\t{project.id} /* Project 
 
 # PBXResourcesBuildPhase
 lines += ["", "/* Begin PBXResourcesBuildPhase section */"]
-for key in ["app.Resources"] + [f"ext:{cid}.Resources" for cid, _, _ in CATEGORIES]:
-    target = "app" if key == "app.Resources" else f"ext:{key.split(':')[1].split('.')[0]}"
+for key in ["app.Resources", "dnsproxy.Resources"] + [f"ext:{cid}.Resources" for cid, _, _ in CATEGORIES]:
+    target = "app" if key == "app.Resources" else ("dnsproxy" if key == "dnsproxy.Resources" else f"ext:{key.split(':')[1].split('.')[0]}")
     obj = phases[key]
     files = [build_obj[(e[0], e[1], e[2])] for e in BUILD_FILES if e[0] == target and e[1] == "Resources"]
     file_lines = "\n".join(f"\t\t\t\t{b.id} /* {b.comment} */," for b in files)
@@ -478,8 +551,8 @@ lines.append("/* End PBXResourcesBuildPhase section */")
 
 # PBXSourcesBuildPhase
 lines += ["", "/* Begin PBXSourcesBuildPhase section */"]
-for key in ["app.Sources"] + [f"ext:{cid}.Sources" for cid, _, _ in CATEGORIES]:
-    target = "app" if key == "app.Sources" else f"ext:{key.split(':')[1].split('.')[0]}"
+for key in ["app.Sources", "dnsproxy.Sources"] + [f"ext:{cid}.Sources" for cid, _, _ in CATEGORIES]:
+    target = "app" if key == "app.Sources" else ("dnsproxy" if key == "dnsproxy.Sources" else f"ext:{key.split(':')[1].split('.')[0]}")
     obj = phases[key]
     files = [build_obj[(e[0], e[1], e[2])] for e in BUILD_FILES if e[0] == target and e[1] == "Sources"]
     file_lines = "\n".join(f"\t\t\t\t{b.id} /* {b.comment} */," for b in files)
@@ -502,6 +575,11 @@ for cid, bundle, _ in CATEGORIES:
 \t\t\ttarget = {ext_targets[cid].id} /* {bundle} */;
 \t\t\ttargetProxy = {proxies[cid].id} /* PBXContainerItemProxy */;
 \t\t}};""")
+lines.append(f"""\t\t{dns_dependency.id} /* PBXTargetDependency */ = {{
+\t\t\tisa = PBXTargetDependency;
+\t\t\ttarget = {dns_target.id} /* {DNS_PROXY_BUNDLE} */;
+\t\t\ttargetProxy = {dns_proxy.id} /* PBXContainerItemProxy */;
+\t\t}};""")
 lines.append("/* End PBXTargetDependency section */")
 
 # XCBuildConfiguration
@@ -513,6 +591,8 @@ lines.append(xc_build_config(configs["app.Release"], "Release", APP_COMMON))
 for cid, bundle, display_name in CATEGORIES:
     lines.append(xc_build_config(configs[f"ext:{cid}.Debug"], "Debug", ext_common(cid, bundle, display_name)))
     lines.append(xc_build_config(configs[f"ext:{cid}.Release"], "Release", ext_common(cid, bundle, display_name)))
+lines.append(xc_build_config(configs["dnsproxy.Debug"], "Debug", DNS_COMMON))
+lines.append(xc_build_config(configs["dnsproxy.Release"], "Release", DNS_COMMON))
 lines.append("/* End XCBuildConfiguration section */")
 
 # XCConfigurationList
@@ -521,6 +601,7 @@ lines.append(xc_config_list(project_list, configs["project.Debug"], configs["pro
 lines.append(xc_config_list(app_list, configs["app.Debug"], configs["app.Release"]))
 for cid, _, _ in CATEGORIES:
     lines.append(xc_config_list(ext_lists[cid], configs[f"ext:{cid}.Debug"], configs[f"ext:{cid}.Release"]))
+lines.append(xc_config_list(dns_list, configs["dnsproxy.Debug"], configs["dnsproxy.Release"]))
 lines.append("/* End XCConfigurationList section */")
 
 lines += ["\t};", f"\trootObject = {project.id} /* Project object */;", "}"]
@@ -534,7 +615,7 @@ SCHEME_DIR.mkdir(parents=True, exist_ok=True)
 build_entries = []
 for target, buildable_name, blueprint_name in [(app_target, "MuroCero.app", "MuroCero")] + [
     (ext_targets[cid], f"{bundle}.appex", bundle) for cid, bundle, _ in CATEGORIES
-]:
+] + [(dns_target, f"{DNS_PROXY_BUNDLE}.appex", DNS_PROXY_BUNDLE)]:
     build_entries.append(f"""         <BuildActionEntry
             buildForTesting = "YES"
             buildForRunning = "YES"

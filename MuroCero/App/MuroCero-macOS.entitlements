@@ -10,5 +10,10 @@
 	</array>
 	<key>com.apple.security.network.client</key>
 	<true/>
+	<key>com.apple.developer.networking.networkextension</key>
+	<array>
+		<string>dns-settings</string>
+		<string>dns-proxy-provider</string>
+	</array>
 </dict>
 </plist>

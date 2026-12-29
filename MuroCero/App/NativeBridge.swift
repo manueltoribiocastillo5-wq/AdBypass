@@ -49,6 +49,7 @@ final class NativeBridge: NSObject, ObservableObject, WKScriptMessageHandler {
     private weak var store: StoreKitManager?
 
     private var dnsActive: Bool?
+    private var dnsManaged = false
     private var dnsCheckedAt = Date.distantPast
     private var dnsProbeRunning = false
 
@@ -93,8 +94,10 @@ final class NativeBridge: NSObject, ObservableObject, WKScriptMessageHandler {
             saveSettings(from: payload, id: id)
         case "openSafariSettings":
             openSafariSettings(id: id)
-        case "openDnsProfile":
-            openDnsProfile(id: id)
+        case "enableDns":
+            enableDns(id: id)
+        case "disableDns":
+            disableDns(id: id)
         case "purchasePlus":
             purchasePlus(id: id)
         case "restorePurchases":
@@ -196,45 +199,39 @@ final class NativeBridge: NSObject, ObservableObject, WKScriptMessageHandler {
         #endif
     }
 
-    private func openDnsProfile(id: String) {
-        guard let url = Bundle.main.url(forResource: "murocero-adguard-dns", withExtension: "mobileconfig", subdirectory: "WebUI")
-            ?? Bundle.main.url(forResource: "murocero-adguard-dns", withExtension: "mobileconfig") else {
-            respond(id: id, ok: false, error: "dns-profile-missing")
-            return
+    /// Enable AdGuard DNS (DoH) system-wide through the integrated Network
+    /// Extension. The system shows one confirmation prompt.
+    private func enableDns(id: String) {
+        MuroCeroDNS.enable { [weak self] result in
+            Task { @MainActor in
+                guard let self else { return }
+                switch result {
+                case .success:
+                    self.dnsManaged = true
+                    self.respondWithState(id: id, extra: ["dnsManaged": true], forceDns: true)
+                case .failure:
+                    self.respond(id: id, ok: false, error: "dns-enable-failed")
+                }
+            }
         }
-        #if os(macOS)
-        if NSWorkspace.shared.open(url) {
-            respondWithState(id: id, extra: ["dnsProfileOpened": true])
-        } else {
-            respond(id: id, ok: false, error: "dns-profile-open-failed")
+    }
+
+    private func disableDns(id: String) {
+        MuroCeroDNS.disable { [weak self] result in
+            Task { @MainActor in
+                guard let self else { return }
+                switch result {
+                case .success:
+                    self.dnsManaged = false
+                    self.respondWithState(id: id, extra: ["dnsManaged": false], forceDns: true)
+                case .failure:
+                    self.respond(id: id, ok: false, error: "dns-disable-failed")
+                }
+            }
         }
-        #else
-        guard let presenter = topViewController() else {
-            respond(id: id, ok: false, error: "dns-profile-presenter-missing")
-            return
-        }
-        let controller = UIActivityViewController(activityItems: [url], applicationActivities: nil)
-        if let popover = controller.popoverPresentationController {
-            popover.sourceView = presenter.view
-            popover.sourceRect = CGRect(x: presenter.view.bounds.midX, y: presenter.view.bounds.midY, width: 1, height: 1)
-            popover.permittedArrowDirections = []
-        }
-        presenter.present(controller, animated: true)
-        respondWithState(id: id, extra: ["dnsProfileShared": true])
-        #endif
     }
 
     #if os(iOS)
-    private func topViewController() -> UIViewController? {
-        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
-        let window = scenes.flatMap({ $0.windows }).first(where: { $0.isKeyWindow }) ?? scenes.first?.windows.first
-        var top = window?.rootViewController
-        while let presented = top?.presentedViewController {
-            top = presented
-        }
-        return top
-    }
-
     /// On iOS versions before 26.2 there is no public deep link to Safari's
     /// extension pane. Open this app's Settings page and let the tutorial show
     /// the exact path (Settings → Apps → Safari → Extensions).
@@ -281,7 +278,7 @@ final class NativeBridge: NSObject, ObservableObject, WKScriptMessageHandler {
                 if let dns {
                     defaults.set(dns, forKey: MuroCeroShared.dnsActiveKey)
                 }
-                var payload = self.statePayload(extensions: states, dnsActive: dns)
+                var payload = self.statePayload(extensions: states, dnsActive: dns, dnsManaged: self.dnsManaged)
                 for (key, value) in extra { payload[key] = value }
                 self.respond(id: id, ok: ok, payload: payload)
             }
@@ -334,19 +331,36 @@ final class NativeBridge: NSObject, ObservableObject, WKScriptMessageHandler {
             return
         }
         dnsProbeRunning = true
-        DispatchQueue.global(qos: .utility).async {
-            let detected = MuroCeroDNSProbe.isAdGuardActive()
-            DispatchQueue.main.async { [weak self] in
-                guard let self else { return }
-                self.dnsProbeRunning = false
-                self.dnsActive = detected
-                self.dnsCheckedAt = Date()
-                completion(detected)
+        // The managed Network Extension configuration is authoritative. If it
+        // is off, fall back to the resolver probe so a DNS profile installed
+        // by the user is still detected.
+        MuroCeroDNS.isManagedEnabled { [weak self] managed in
+            guard let self else { return }
+            if managed {
+                DispatchQueue.main.async {
+                    self.dnsProbeRunning = false
+                    self.dnsManaged = true
+                    self.dnsActive = true
+                    self.dnsCheckedAt = Date()
+                    completion(true)
+                }
+                return
+            }
+            DispatchQueue.global(qos: .utility).async {
+                let detected = MuroCeroDNSProbe.isAdGuardActive()
+                DispatchQueue.main.async { [weak self] in
+                    guard let self else { return }
+                    self.dnsProbeRunning = false
+                    self.dnsManaged = false
+                    self.dnsActive = detected
+                    self.dnsCheckedAt = Date()
+                    completion(detected)
+                }
             }
         }
     }
 
-    private func statePayload(extensions: [String: Any], dnsActive: Bool?) -> [String: Any] {
+    private func statePayload(extensions: [String: Any], dnsActive: Bool?, dnsManaged: Bool) -> [String: Any] {
         let defaults = MuroCeroShared.defaults()
         let isPlus = (store?.isPlus ?? defaults.bool(forKey: MuroCeroShared.plusKey)) || MuroCeroShared.hasSecretPlusUnlock(in: defaults)
         let product = store?.product
@@ -371,6 +385,7 @@ final class NativeBridge: NSObject, ObservableObject, WKScriptMessageHandler {
             "extensionLastActive": defaults.double(forKey: MuroCeroShared.lastActiveKey),
             "extensions": extensions,
             "extensionEnabled": allEnabled,
+            "dnsManaged": dnsManaged,
         ]
         if let dnsActive {
             payload["dnsActive"] = dnsActive

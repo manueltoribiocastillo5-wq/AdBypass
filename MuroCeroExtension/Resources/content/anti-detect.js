@@ -163,6 +163,15 @@
     } catch (_error) {
       detector = function muroceroDetector() {};
     }
+    const notifyNotDetected = (callback) => {
+      if (typeof callback === "function") {
+        try {
+          callback();
+        } catch (_error) {
+          // Page callback errors must not break the page.
+        }
+      }
+    };
     const decorate = (target) => {
       if (!target || typeof target !== "object") return target;
       try {
@@ -170,12 +179,47 @@
           detected: { get: () => false, enumerable: true, configurable: true },
           isDetected: { get: () => false, enumerable: true, configurable: true },
           adBlockDetected: { get: () => false, enumerable: true, configurable: true },
+          adBlockDetectedCount: { get: () => 0, enumerable: true, configurable: true },
           _options: { value: {}, enumerable: false, configurable: true },
           check: { value: () => false, enumerable: false, configurable: true },
-          onDetected: { value: noop, enumerable: false, configurable: true },
-          on: { value: noop, enumerable: false, configurable: true },
-          off: { value: noop, enumerable: false, configurable: true },
-          emitEvent: { value: noop, enumerable: false, configurable: true },
+          onDetected: {
+            value: function onDetected() {
+              return target;
+            },
+            enumerable: false,
+            configurable: true,
+          },
+          onNotDetected: {
+            value: function onNotDetected(callback) {
+              notifyNotDetected(callback);
+              return target;
+            },
+            enumerable: false,
+            configurable: true,
+          },
+          on: {
+            value: function on(eventName, callback) {
+              if (/not/i.test(String(eventName))) notifyNotDetected(callback);
+              return target;
+            },
+            enumerable: false,
+            configurable: true,
+          },
+          off: {
+            value: function off() {
+              return target;
+            },
+            enumerable: false,
+            configurable: true,
+          },
+          emitEvent: {
+            value: function emitEvent(eventName, callback) {
+              if (/not/i.test(String(eventName))) notifyNotDetected(callback);
+              return target;
+            },
+            enumerable: false,
+            configurable: true,
+          },
           clearEvent: { value: noop, enumerable: false, configurable: true },
           setOption: {
             value: function setOption() {
@@ -192,13 +236,7 @@
       return target;
     };
     detector.prototype.onNotDetected = function onNotDetected(callback) {
-      if (typeof callback === "function") {
-        try {
-          callback();
-        } catch (_error) {
-          // Page callback errors must not break the page.
-        }
-      }
+      notifyNotDetected(callback);
       return this;
     };
     decorate(detector);
@@ -288,10 +326,104 @@
     // Non-fatal.
   }
 
+  // googletag / GPT stub. With DNS active the real gpt.js and googletagmanager
+  // requests fail; pages that call googletag.cmd.push or pubads then throw or
+  // show a blocker wall. Keep a complete, quiet stub instead.
+  try {
+    const slot = () => {
+      const value = {
+        addService() { return value; },
+        clearCategoryExclusions() { return value; },
+        clearTargeting() { return value; },
+        defineSizeMapping() { return value; },
+        getAdUnitPath() { return ""; },
+        getElementId() { return ""; },
+        getSlotElementId() { return ""; },
+        getTargeting() { return []; },
+        getTargetingKeys() { return []; },
+        setCategoryExclusion() { return value; },
+        setClickUrl() { return value; },
+        setCollapseEmptyDiv() { return value; },
+        setConfig() { return value; },
+        setForceSafeFrame() { return value; },
+        setSafeFrameConfig() { return value; },
+        setTargeting() { return value; },
+        updateTargetingFromMap() { return value; },
+      };
+      return value;
+    };
+    const pubads = {
+      addEventListener() {},
+      clearCategoryExclusions() {},
+      clearTargeting() {},
+      enableLazyLoad() {},
+      getSlots() { return []; },
+      getTargeting() { return []; },
+      getTargetingKeys() { return []; },
+      refresh() {},
+      removeEventListener() {},
+      setCategoryExclusion() {},
+      setPrivacySettings() {},
+      setRequestNonPersonalizedAds() {},
+      setTargeting() {},
+      updateCorrelator() {},
+    };
+    const queue = [];
+    queue.push = function push(callback) {
+      if (typeof callback === "function") {
+        try {
+          callback();
+        } catch (_error) {
+          // Page queue callbacks run at most once and never break the page.
+        }
+      }
+      return queue.length;
+    };
+    const googletagStub = {
+      apiReady: true,
+      pubadsReady: true,
+      pubads,
+      cmd: queue,
+      companionAds: {},
+      enums: {
+        OutOfPageFormat: { BOTTOM_ANCHOR: 3, TOP_ANCHOR: 4, INTERSTITIAL: 5, REWARDED: 6 },
+        TrafficSource: { ORGANIC: 1, PURCHASED: 2 },
+      },
+      defineOutOfPageSlot: slot,
+      defineSlot: slot,
+      defineUnit: slot,
+      destroySlots() {},
+      display() {},
+      enableService() {},
+      enableServices() {},
+      getVersion() { return "20240101"; },
+      refresh() {},
+      secureSignalProviders: { push() { return 1; } },
+      setPrivacySettings() {},
+      setTargeting() {},
+      sizeMapping() {
+        const mapping = { addSize() { return mapping; }, build() { return []; } };
+        return mapping;
+      },
+    };
+    native.defineProperty(window, "googletag", {
+      get() {
+        return state.bypassEnabled ? googletagStub : undefined;
+      },
+      set() {
+        // Keep the stub even if the page assigns a fresh object.
+      },
+      enumerable: false,
+      configurable: true,
+    });
+  } catch (_error) {
+    // Non-fatal.
+  }
+
   // Fake ad/detector scripts answer 200 with an empty body. Real ad hosts stay
   // blocked by the network rules.
   const FAKE_SCRIPT_RE =
-    /(adsbygoogle(\.min)?\.js|pagead2\.googlesyndication\.com\/pagead\/js|securepubads\.g\.doubleclick\.net\/tag\/js\/gpt|blockadblock|fuckadblock|block-?ad-?block|fuck-?ad-?block|adblock-?detector|anti-?ad-?block(er)?|detectadblock|adblockdetect|adblock-?detect|ad-?block-?detect\.js)/i;
+    /(adsbygoogle(\.min)?\.js|pagead2\.googlesyndication\.com\/pagead\/js|securepubads\.g\.doubleclick\.net\/tag\/js\/gpt|googletagservices\.com\/tag\/js\/gpt(\.js)?|googletagmanager\.com\/(gtm|gtag\/js|gtag\/destination)|googletag(\.min)?\.js|blockadblock|fuckadblock|block-?ad-?block|fuck-?ad-?block|adblock-?detector|anti-?ad-?block(er)?|detectadblock|adblockdetect|adblock-?detect|ad-?block-?detect\.js)/i;
 
   function isFakeScriptUrl(url) {
     return FAKE_SCRIPT_RE.test(String(url || ""));
@@ -346,6 +478,29 @@
           }
         }, 0);
       }, originalXhrSend);
+    }
+  } catch (_error) {
+    // Non-fatal.
+  }
+
+  // Script tags that point to decoy/detector scripts must load successfully.
+  // Rewrite their src to a tiny valid data script. If the page CSP rejects a
+  // data script, the error listener below still hides the failure.
+  try {
+    const scriptProto = window.HTMLScriptElement && window.HTMLScriptElement.prototype;
+    const srcDescriptor = scriptProto && native.getOwnPropertyDescriptor(scriptProto, "src");
+    if (srcDescriptor && typeof srcDescriptor.get === "function" && typeof srcDescriptor.set === "function") {
+      native.defineProperty(scriptProto, "src", {
+        configurable: true,
+        enumerable: srcDescriptor.enumerable,
+        get: disguise(function () {
+          return srcDescriptor.get.call(this);
+        }, srcDescriptor.get),
+        set: disguise(function (value) {
+          if (state.bypassEnabled && isFakeScriptUrl(value)) value = "data:text/javascript,";
+          return srcDescriptor.set.call(this, value);
+        }, srcDescriptor.set),
+      });
     }
   } catch (_error) {
     // Non-fatal.

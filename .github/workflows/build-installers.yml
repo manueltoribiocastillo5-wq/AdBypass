@@ -68,7 +68,6 @@ jobs:
           APP="build/MuroCero-macOS.xcarchive/Products/Applications/MuroCero.app"
           test -d "$APP"
           test -f "$APP/Contents/Resources/WebUI/index.html"
-          test -f "$APP/Contents/Resources/WebUI/murocero-adguard-dns.mobileconfig"
           for EXT in MuroCeroGeneral MuroCeroOther MuroCeroCustom MuroCeroPrivacy MuroCeroSocial MuroCeroSecurity; do
             test -d "$APP/Contents/PlugIns/$EXT.appex"
             test -f "$APP/Contents/PlugIns/$EXT.appex/Contents/Resources/manifest.json"
@@ -76,6 +75,10 @@ jobs:
               --entitlements MuroCeroExtension/MuroCeroExtension-macOS.entitlements \
               "$APP/Contents/PlugIns/$EXT.appex"
           done
+          test -d "$APP/Contents/PlugIns/MuroCeroDNSProxy.appex"
+          codesign --force --sign - --timestamp=none \
+            --entitlements MuroCeroDNSProxy/MuroCeroDNSProxy-macOS.entitlements \
+            "$APP/Contents/PlugIns/MuroCeroDNSProxy.appex"
           codesign --force --sign - --timestamp=none \
             --entitlements MuroCero/App/MuroCero-macOS.entitlements \
             "$APP"
@@ -105,11 +108,12 @@ jobs:
           APP="build/MuroCero-iOS.xcarchive/Products/Applications/MuroCero.app"
           test -d "$APP"
           test -f "$APP/WebUI/index.html"
-          test -f "$APP/WebUI/murocero-adguard-dns.mobileconfig"
           for EXT in MuroCeroGeneral MuroCeroOther MuroCeroCustom MuroCeroPrivacy MuroCeroSocial MuroCeroSecurity; do
             test -d "$APP/PlugIns/$EXT.appex"
             test -f "$APP/PlugIns/$EXT.appex/manifest.json"
           done
+          test -d "$APP/PlugIns/MuroCeroDNSProxy.appex"
+          test -f "$APP/PlugIns/MuroCeroDNSProxy.appex/Info.plist"
 
           rm -rf out/ipa
           mkdir -p out/ipa/Payload
@@ -160,5 +164,4 @@ jobs:
           gh release upload "$RELEASE_TAG" \
             "out/MuroCero-$VERSION-macos.dmg" \
             "out/MuroCero-$VERSION-ios.ipa" \
-            "docs/murocero-adguard-dns.mobileconfig" \
             --clobber --repo "$GITHUB_REPOSITORY"

@@ -393,6 +393,10 @@ button.is-busy .icon {
 /* Safe areas, Dynamic Island, keyboard and compact sheets ------------------- */
 
 .overlay {
+  /* Pin the overlay to the visual viewport so the iOS keyboard pan never
+     pushes the sheet header under the Dynamic Island. */
+  top: var(--vv-top, 0px);
+  bottom: auto;
   height: var(--vv-height, 100dvh);
   padding-top: max(12px, env(safe-area-inset-top, 0px));
 }
@@ -407,6 +411,9 @@ button.is-busy .icon {
 }
 
 .keyboard-open .overlay {
+  top: var(--vv-top, 0px);
+  bottom: auto;
+  height: var(--vv-height, 100dvh);
   padding-top: max(6px, env(safe-area-inset-top, 0px));
 }
 

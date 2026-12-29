@@ -1,6 +1,6 @@
 # MuroCero v2.0.1
 
-Descargas: **MuroCero-2.0.1-macos.dmg** (Mac, Apple silicon e Intel), **MuroCero-2.0.1-ios.ipa** (iPhone y iPad) y **murocero-adguard-dns.mobileconfig** (perfil DNS para iOS y macOS).
+Descargas: **MuroCero-2.0.1-macos.dmg** (Mac, Apple silicon e Intel) y **MuroCero-2.0.1-ios.ipa** (iPhone y iPad).
 
 ## Novedades de interfaz
 
@@ -24,29 +24,30 @@ Cada categoría es ahora una extensión real con su propio bundle, manifiesto, l
 | MuroCero Seguridad | Seguridad | `malicious.txt` |
 
 - **Detección real de «No»**: en macOS se consulta `SFSafariExtensionManager` para las seis extensiones; en iOS cada extensión envía un latido al App Group mientras Safari la ejecuta. Si alguna está en «No» o no da señales, la app lo avisa con la lista de categorías afectadas y un botón para abrir Ajustes, en lugar de decir «Protección activa». Solo se muestra «Protección activada» cuando las seis están activas.
-- **Cada extensión inyecta su propio CSS** con un atributo distinto para que no se pisen entre sí. Solo General inyecta `anti-detect.js`; las seis inyectan `bridge.js`.
+- **Cada extensión inyecta su propio CSS** con un atributo distinto para que no se pisen entre sí. Las seis inyectan `anti-detect.js` (con guarda para ejecutarse una sola vez) y `bridge.js`.
 - **Rulesets**: 3 bloques en General, 3 en Privacidad, 1 en cada una de las demás; `plus` se añade solo a Personalizado y sigue desactivado hasta tener Plus.
 - **Compatibilidad**: la extensión General conserva una copia en `MuroCeroExtension/Resources/` para rutas antiguas.
 
 ## DNS de AdGuard a nivel de sistema
 
 - **Estado real**: sonda nativa `getaddrinfo` sobre dominios publicitarios conocidos; si el sistema los resuelve a `0.0.0.0` o `::`, se considera AdGuard DNS activo. No se simula el estado.
-- **Tarjeta en la portada** con el estado y hoja DNS con los datos del servidor, botón para instalar el perfil y pasos para iOS y macOS.
+- **Tarjeta en la portada** con el estado y hoja DNS con los datos del servidor y botón para activar o desactivar AdGuard DNS en todo el dispositivo.
 - Datos incluidos:
   - IPv4: `94.140.14.14` / `94.140.15.15`
   - DoH: `https://dns.adguard-dns.com/dns-query`
   - DoT: `tls://dns.adguard-dns.com`
   - Host: `dns.adguard-dns.com`
-- **Perfil**: `murocero-adguard-dns.mobileconfig` (payload `com.apple.dnsSettings.managed`, `DNSProtocol=HTTPS`, `ServerURL` y `ServerAddresses`), incluido en la app y publicado como asset de la release.
-- MuroCero no cambia el DNS por su cuenta: abre o comparte el perfil y el usuario decide instalarlo.
+- **Activación integrada**: `NEDNSSettingsManager` + extensión DNS Proxy (`NEDNSProxyProvider`) configuran DNS-over-HTTPS (`https://dns.adguard-dns.com/dns-query`, servidores `94.140.14.14` y `94.140.15.15`). El usuario solo confirma el aviso del sistema; no se descarga ni instala ningún perfil externo.
+- **Anti-detección reforzada**: el userscript falsifica `canRunAds`, `adsbygoogle` y `googletag`, responde 200 OK a `fetch`/`XMLHttpRequest` y a etiquetas `<script>` señuelo, parchea BlockAdBlock/FuckAdBlock (incluido `onNotDetected`) y las mediciones de elementos señuelo, para que el DNS bloquee los anuncios reales sin que la página muestre «desactiva tu bloqueador».
 
 ## Correcciones
 
 - La app ya no afirma que la protección está activa cuando faltan extensiones o están en «No».
 - El estado global solo es activo con las seis extensiones activas; si se pausa un filtro se indica en la portada.
 - El popup usa los mismos estados reales que la app y respeta el idioma guardado.
-- Las versiones de manifiesto, proyecto Xcode, `Info.plist` y catálogo quedan alineadas en **2.0.1** (compilación 3).
-- El flujo de CI comprueba y firma las seis `.appex` y verifica el perfil DNS.
+- Las versiones de manifiesto, proyecto Xcode, `Info.plist` y catálogo quedan alineadas en **2.0.1** (compilación 4).
+- El teclado de iOS ya no corta la cabecera ni el campo de código de la hoja Plus: la hoja se ancla al viewport visible.
+- El flujo de CI comprueba y firma las seis `.appex` de Safari y el proxy DNS.
 
 ## Cómo instalar
 
@@ -54,13 +55,13 @@ Cada categoría es ahora una extensión real con su propio bundle, manifiesto, l
 2. **Mac**: abre el `.dmg` y arrastra MuroCero a Aplicaciones. La app está firmada ad-hoc: si Gatekeeper la bloquea, clic derecho → Abrir.
 3. **iPhone**: instala el `.ipa` con Xcode (Window → Devices and Simulators) o Apple Configurator, o compila el proyecto con tu equipo de firma.
 4. Abre MuroCero → tutorial → activa las **seis** extensiones en Ajustes → Safari → Extensiones y permite el acceso en los sitios.
-5. Para el DNS, abre la tarjeta **DNS de AdGuard** → **Instalar perfil DNS** y sigue los pasos.
+5. Para el DNS, abre la tarjeta **DNS de AdGuard** → **Activar DNS con AdGuard** y confirma el aviso del sistema.
 
-### Instalar el perfil DNS
+### Activar el DNS integrado
 
-- **iPhone / iPad**: descarga o comparte `murocero-adguard-dns.mobileconfig`, ábrelo y ve a Ajustes → Perfil descargado → Instalar. Después revisa Ajustes → General → VPN y gestión de dispositivos → AdGuard DNS.
-- **Mac**: abre el `.mobileconfig` y ve a Ajustes del Sistema → Privacidad y seguridad → Perfiles → Instalar. Después revisa Ajustes del Sistema → Red → DNS.
-- En ambos casos vuelve a MuroCero y pulsa **Comprobar** para ver el estado.
+- **iPhone / iPad y Mac**: pulsa **Activar DNS con AdGuard** y acepta la única confirmación del sistema. No hay que descargar ni instalar ningún perfil.
+- Para desactivarlo, pulsa **Desactivar DNS de AdGuard** en la misma hoja o ve a Ajustes → General → VPN y gestión de dispositivos → DNS.
+- Vuelve a MuroCero y pulsa **Comprobar** para ver el estado.
 
 ### Código Plus gratis
 

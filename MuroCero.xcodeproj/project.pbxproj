@@ -11,6 +11,7 @@
 		C7BBC9D3CAAB5BD339D3426C /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F49933B2A32D31EFCFB077CA /* ContentView.swift */; };
 		9DE8A071F1486F4DDA4E8D2C /* WebView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7978EE3BBD8A516337EF61FC /* WebView.swift */; };
 		51B4C64746E43087BB4FB6B1 /* NativeBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = EDE88B4D4B86914A7759BF5C /* NativeBridge.swift */; };
+		72356EA05146F4DDEEF083EA /* DNSController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9EFB21530FB594B9DD02B0FB /* DNSController.swift */; };
 		7C5E9B5C055E9F009DDD7D33 /* StoreKitManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2774B724711C63C8D893F3EF /* StoreKitManager.swift */; };
 		FF13496BE6D3A0A76D6CDEB7 /* SharedConfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = C78004B3BE3D7D4A50DDABF1 /* SharedConfig.swift */; };
 		06CD7424660057E61A3EAD70 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = F4520D96AC0EDB42E750BB2B /* Assets.xcassets */; };
@@ -21,6 +22,8 @@
 		B47E9F418F9EE127D1555082 /* MuroCeroPrivacy.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 69974E521A1516EB9CD23915 /* MuroCeroPrivacy.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		75A8C8AA14DD42ABDD2BB06D /* MuroCeroSocial.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = B41322958924F1F41A86F37B /* MuroCeroSocial.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		441808DBF7827FD04BED4FFA /* MuroCeroSecurity.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = DF52476339EC48562BEB3238 /* MuroCeroSecurity.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		4E161D3CE841611333503152 /* MuroCeroDNSProxy.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 0C88CAA4A7AF8EA19DC9DE27 /* MuroCeroDNSProxy.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		040269E5B3AA623DE676655F /* DNSProxyProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A1B9DD122CD1BEBCFE7EA6E /* DNSProxyProvider.swift */; };
 		59C428F60E0C84C43388E1E1 /* SafariWebExtensionHandler.swift in Sources */ = {isa = PBXBuildFile; fileRef = 62D228468CFCF9A3FEE0414B /* SafariWebExtensionHandler.swift */; };
 		587695C2C797D035B7A9D387 /* SharedConfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = C78004B3BE3D7D4A50DDABF1 /* SharedConfig.swift */; };
 		351829A17E028221FFCD8CA5 /* background.js in Resources */ = {isa = PBXBuildFile; fileRef = AE16F82CFD5BFCFDFA1D1EE9 /* background.js */; };
@@ -126,6 +129,13 @@
 			remoteGlobalIDString = BEC77FB450D174B6E8FFB3C6;
 			remoteInfo = MuroCeroSecurity;
 		};
+		EA2878DA190E276CB3704E1D /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 46F86FAA6BBF9AC94A7E4595 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = ACD94C1E1233B1710BCC1ACA;
+			remoteInfo = MuroCeroDNSProxy;
+		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -141,6 +151,7 @@
 				B47E9F418F9EE127D1555082 /* MuroCeroPrivacy.appex in Embed Foundation Extensions */,
 				75A8C8AA14DD42ABDD2BB06D /* MuroCeroSocial.appex in Embed Foundation Extensions */,
 				441808DBF7827FD04BED4FFA /* MuroCeroSecurity.appex in Embed Foundation Extensions */,
+				4E161D3CE841611333503152 /* MuroCeroDNSProxy.appex in Embed Foundation Extensions */,
 			);
 			name = "Embed Foundation Extensions";
 			runOnlyForDeploymentPostprocessing = 0;
@@ -153,6 +164,7 @@
 		F49933B2A32D31EFCFB077CA /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		7978EE3BBD8A516337EF61FC /* WebView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WebView.swift; sourceTree = "<group>"; };
 		EDE88B4D4B86914A7759BF5C /* NativeBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeBridge.swift; sourceTree = "<group>"; };
+		9EFB21530FB594B9DD02B0FB /* DNSController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DNSController.swift; sourceTree = "<group>"; };
 		2774B724711C63C8D893F3EF /* StoreKitManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoreKitManager.swift; sourceTree = "<group>"; };
 		C78004B3BE3D7D4A50DDABF1 /* SharedConfig.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharedConfig.swift; sourceTree = "<group>"; };
 		62D228468CFCF9A3FEE0414B /* SafariWebExtensionHandler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SafariWebExtensionHandler.swift; sourceTree = "<group>"; };
@@ -169,6 +181,11 @@
 		FCEA2E86B8FB3D6FC146FB3E /* content */ = {isa = PBXFileReference; lastKnownFileType = folder; path = content; sourceTree = "<group>"; };
 		4A446AC7A29936772B82E3D8 /* popup */ = {isa = PBXFileReference; lastKnownFileType = folder; path = popup; sourceTree = "<group>"; };
 		FD4A7397B02DD1CFE9F7B7CC /* icons */ = {isa = PBXFileReference; lastKnownFileType = folder; path = icons; sourceTree = "<group>"; };
+		9A1B9DD122CD1BEBCFE7EA6E /* DNSProxyProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DNSProxyProvider.swift; sourceTree = "<group>"; };
+		0CAF99069023EE6AEBBF8B5E /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		D5F344F0A3BDD97D659118F1 /* MuroCeroDNSProxy-iOS.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = "MuroCeroDNSProxy-iOS.entitlements"; sourceTree = "<group>"; };
+		9CC92455CC794945D25877B4 /* MuroCeroDNSProxy-macOS.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = "MuroCeroDNSProxy-macOS.entitlements"; sourceTree = "<group>"; };
+		0C88CAA4A7AF8EA19DC9DE27 /* MuroCeroDNSProxy.appex */ = {isa = PBXFileReference; lastKnownFileType = "wrapper.app-extension"; path = MuroCeroDNSProxy.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		15826CE551E98F8E8D71B237 /* manifest.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = manifest.json; sourceTree = "<group>"; };
 		F47EBC1247C63930F8EEDEF1 /* generated */ = {isa = PBXFileReference; lastKnownFileType = folder; path = generated; sourceTree = "<group>"; };
 		EF75EA600DAAF7016B777CCF /* rules */ = {isa = PBXFileReference; lastKnownFileType = folder; path = rules; sourceTree = "<group>"; };
@@ -197,6 +214,13 @@
 
 /* Begin PBXFrameworksBuildPhase section */
 		983C773555769A7C109E268D /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		17670E51C9E5B10ECD60B823 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -252,6 +276,7 @@
 			isa = PBXGroup;
 			children = (
 				1BCF077D50A0550A7C82431C /* MuroCero */,
+				3F98567899D521A207F63600 /* MuroCeroDNSProxy */,
 				80CA59C45EEA27E00A3E1355 /* MuroCeroExtension */,
 				547D009064F7C3F13BEF3460 /* Products */,
 			);
@@ -268,6 +293,7 @@
 				69974E521A1516EB9CD23915 /* MuroCeroPrivacy.appex */,
 				B41322958924F1F41A86F37B /* MuroCeroSocial.appex */,
 				DF52476339EC48562BEB3238 /* MuroCeroSecurity.appex */,
+				0C88CAA4A7AF8EA19DC9DE27 /* MuroCeroDNSProxy.appex */,
 			);
 			path = Products;
 			sourceTree = "<group>";
@@ -289,6 +315,7 @@
 				F49933B2A32D31EFCFB077CA /* ContentView.swift */,
 				7978EE3BBD8A516337EF61FC /* WebView.swift */,
 				EDE88B4D4B86914A7759BF5C /* NativeBridge.swift */,
+				9EFB21530FB594B9DD02B0FB /* DNSController.swift */,
 				2774B724711C63C8D893F3EF /* StoreKitManager.swift */,
 				C78004B3BE3D7D4A50DDABF1 /* SharedConfig.swift */,
 				F4520D96AC0EDB42E750BB2B /* Assets.xcassets */,
@@ -309,6 +336,17 @@
 				E55A801AD111CD3FB192BF41 /* Extensions */,
 			);
 			path = MuroCeroExtension;
+			sourceTree = "<group>";
+		};
+		3F98567899D521A207F63600 /* MuroCeroDNSProxy */ = {
+			isa = PBXGroup;
+			children = (
+				9A1B9DD122CD1BEBCFE7EA6E /* DNSProxyProvider.swift */,
+				0CAF99069023EE6AEBBF8B5E /* Info.plist */,
+				D5F344F0A3BDD97D659118F1 /* MuroCeroDNSProxy-iOS.entitlements */,
+				9CC92455CC794945D25877B4 /* MuroCeroDNSProxy-macOS.entitlements */,
+			);
+			path = MuroCeroDNSProxy;
 			sourceTree = "<group>";
 		};
 		E14B86F0CF6762AA6F4438DF /* Resources */ = {
@@ -417,6 +455,7 @@
 				D749D061F73FF20F67ED23E1 /* PBXTargetDependency */,
 				99F2B6718ECC7B5CB45D9B9B /* PBXTargetDependency */,
 				1CD8EC2E5FC0157E40802388 /* PBXTargetDependency */,
+				240650FA2CE3A1327A6D1935 /* PBXTargetDependency */,
 			);
 			name = MuroCero;
 			productName = MuroCero;
@@ -525,6 +564,23 @@
 			productReference = DF52476339EC48562BEB3238 /* MuroCeroSecurity.appex */;
 			productType = "com.apple.product-type.app-extension";
 		};
+		ACD94C1E1233B1710BCC1ACA /* MuroCeroDNSProxy */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = DC68A46A0E5F6EF4A25D56BD /* Build configuration list for PBXNativeTarget "MuroCeroDNSProxy" */;
+			buildPhases = (
+				74260478DF5B5C07659C4BFA /* Sources */,
+				17670E51C9E5B10ECD60B823 /* Frameworks */,
+				8A630833F3828A35BF6E4FBC /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = MuroCeroDNSProxy;
+			productName = MuroCeroDNSProxy;
+			productReference = 0C88CAA4A7AF8EA19DC9DE27 /* MuroCeroDNSProxy.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -556,6 +612,9 @@
 					BEC77FB450D174B6E8FFB3C6 = {
 						CreatedOnToolsVersion = 15.4;
 					};
+					ACD94C1E1233B1710BCC1ACA = {
+						CreatedOnToolsVersion = 15.4;
+					};
 				};
 			};
 			buildConfigurationList = 1F4E3D13C2320EDA50221924 /* Build configuration list for PBXProject "MuroCero" */;
@@ -582,6 +641,7 @@
 				8D52F992BE51513AE64BAD84 /* MuroCeroPrivacy */,
 				0A17C55A5AB9D71A0EE1DD39 /* MuroCeroSocial */,
 				BEC77FB450D174B6E8FFB3C6 /* MuroCeroSecurity */,
+				ACD94C1E1233B1710BCC1ACA /* MuroCeroDNSProxy */,
 			);
 		};
 /* End PBXProject section */
@@ -593,6 +653,14 @@
 			files = (
 				06CD7424660057E61A3EAD70 /* Assets.xcassets in Resources */,
 				BDEE72F47B35FB836F5B0EA8 /* WebUI in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		8A630833F3828A35BF6E4FBC /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -697,8 +765,17 @@
 				C7BBC9D3CAAB5BD339D3426C /* ContentView.swift in Sources */,
 				9DE8A071F1486F4DDA4E8D2C /* WebView.swift in Sources */,
 				51B4C64746E43087BB4FB6B1 /* NativeBridge.swift in Sources */,
+				72356EA05146F4DDEEF083EA /* DNSController.swift in Sources */,
 				7C5E9B5C055E9F009DDD7D33 /* StoreKitManager.swift in Sources */,
 				FF13496BE6D3A0A76D6CDEB7 /* SharedConfig.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		74260478DF5B5C07659C4BFA /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				040269E5B3AA623DE676655F /* DNSProxyProvider.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -789,6 +866,11 @@
 			target = BEC77FB450D174B6E8FFB3C6 /* MuroCeroSecurity */;
 			targetProxy = A4237A8B3C88480300C623B5 /* PBXContainerItemProxy */;
 		};
+		240650FA2CE3A1327A6D1935 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = ACD94C1E1233B1710BCC1ACA /* MuroCeroDNSProxy */;
+			targetProxy = EA2878DA190E276CB3704E1D /* PBXContainerItemProxy */;
+		};
 /* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
@@ -878,7 +960,7 @@
 				"CODE_SIGN_ENTITLEMENTS[sdk=iphone*]" = "MuroCero/App/MuroCero-iOS.entitlements";
 				"CODE_SIGN_ENTITLEMENTS[sdk=macosx*]" = "MuroCero/App/MuroCero-macOS.entitlements";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 3;
+				CURRENT_PROJECT_VERSION = 4;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = "MuroCero/Info.plist";
@@ -909,7 +991,7 @@
 				"CODE_SIGN_ENTITLEMENTS[sdk=iphone*]" = "MuroCero/App/MuroCero-iOS.entitlements";
 				"CODE_SIGN_ENTITLEMENTS[sdk=macosx*]" = "MuroCero/App/MuroCero-macOS.entitlements";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 3;
+				CURRENT_PROJECT_VERSION = 4;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = "MuroCero/Info.plist";
@@ -939,7 +1021,7 @@
 				"CODE_SIGN_ENTITLEMENTS[sdk=iphone*]" = "MuroCeroExtension/MuroCeroExtension-iOS.entitlements";
 				"CODE_SIGN_ENTITLEMENTS[sdk=macosx*]" = "MuroCeroExtension/MuroCeroExtension-macOS.entitlements";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 3;
+				CURRENT_PROJECT_VERSION = 4;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = "MuroCeroExtension/Info.plist";
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
@@ -969,7 +1051,7 @@
 				"CODE_SIGN_ENTITLEMENTS[sdk=iphone*]" = "MuroCeroExtension/MuroCeroExtension-iOS.entitlements";
 				"CODE_SIGN_ENTITLEMENTS[sdk=macosx*]" = "MuroCeroExtension/MuroCeroExtension-macOS.entitlements";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 3;
+				CURRENT_PROJECT_VERSION = 4;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = "MuroCeroExtension/Info.plist";
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
@@ -999,7 +1081,7 @@
 				"CODE_SIGN_ENTITLEMENTS[sdk=iphone*]" = "MuroCeroExtension/MuroCeroExtension-iOS.entitlements";
 				"CODE_SIGN_ENTITLEMENTS[sdk=macosx*]" = "MuroCeroExtension/MuroCeroExtension-macOS.entitlements";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 3;
+				CURRENT_PROJECT_VERSION = 4;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = "MuroCeroExtension/Info.plist";
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
@@ -1029,7 +1111,7 @@
 				"CODE_SIGN_ENTITLEMENTS[sdk=iphone*]" = "MuroCeroExtension/MuroCeroExtension-iOS.entitlements";
 				"CODE_SIGN_ENTITLEMENTS[sdk=macosx*]" = "MuroCeroExtension/MuroCeroExtension-macOS.entitlements";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 3;
+				CURRENT_PROJECT_VERSION = 4;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = "MuroCeroExtension/Info.plist";
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
@@ -1059,7 +1141,7 @@
 				"CODE_SIGN_ENTITLEMENTS[sdk=iphone*]" = "MuroCeroExtension/MuroCeroExtension-iOS.entitlements";
 				"CODE_SIGN_ENTITLEMENTS[sdk=macosx*]" = "MuroCeroExtension/MuroCeroExtension-macOS.entitlements";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 3;
+				CURRENT_PROJECT_VERSION = 4;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = "MuroCeroExtension/Info.plist";
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
@@ -1089,7 +1171,7 @@
 				"CODE_SIGN_ENTITLEMENTS[sdk=iphone*]" = "MuroCeroExtension/MuroCeroExtension-iOS.entitlements";
 				"CODE_SIGN_ENTITLEMENTS[sdk=macosx*]" = "MuroCeroExtension/MuroCeroExtension-macOS.entitlements";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 3;
+				CURRENT_PROJECT_VERSION = 4;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = "MuroCeroExtension/Info.plist";
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
@@ -1119,7 +1201,7 @@
 				"CODE_SIGN_ENTITLEMENTS[sdk=iphone*]" = "MuroCeroExtension/MuroCeroExtension-iOS.entitlements";
 				"CODE_SIGN_ENTITLEMENTS[sdk=macosx*]" = "MuroCeroExtension/MuroCeroExtension-macOS.entitlements";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 3;
+				CURRENT_PROJECT_VERSION = 4;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = "MuroCeroExtension/Info.plist";
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
@@ -1149,7 +1231,7 @@
 				"CODE_SIGN_ENTITLEMENTS[sdk=iphone*]" = "MuroCeroExtension/MuroCeroExtension-iOS.entitlements";
 				"CODE_SIGN_ENTITLEMENTS[sdk=macosx*]" = "MuroCeroExtension/MuroCeroExtension-macOS.entitlements";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 3;
+				CURRENT_PROJECT_VERSION = 4;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = "MuroCeroExtension/Info.plist";
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
@@ -1179,7 +1261,7 @@
 				"CODE_SIGN_ENTITLEMENTS[sdk=iphone*]" = "MuroCeroExtension/MuroCeroExtension-iOS.entitlements";
 				"CODE_SIGN_ENTITLEMENTS[sdk=macosx*]" = "MuroCeroExtension/MuroCeroExtension-macOS.entitlements";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 3;
+				CURRENT_PROJECT_VERSION = 4;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = "MuroCeroExtension/Info.plist";
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
@@ -1209,7 +1291,7 @@
 				"CODE_SIGN_ENTITLEMENTS[sdk=iphone*]" = "MuroCeroExtension/MuroCeroExtension-iOS.entitlements";
 				"CODE_SIGN_ENTITLEMENTS[sdk=macosx*]" = "MuroCeroExtension/MuroCeroExtension-macOS.entitlements";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 3;
+				CURRENT_PROJECT_VERSION = 4;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = "MuroCeroExtension/Info.plist";
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
@@ -1239,7 +1321,7 @@
 				"CODE_SIGN_ENTITLEMENTS[sdk=iphone*]" = "MuroCeroExtension/MuroCeroExtension-iOS.entitlements";
 				"CODE_SIGN_ENTITLEMENTS[sdk=macosx*]" = "MuroCeroExtension/MuroCeroExtension-macOS.entitlements";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 3;
+				CURRENT_PROJECT_VERSION = 4;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = "MuroCeroExtension/Info.plist";
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
@@ -1269,7 +1351,7 @@
 				"CODE_SIGN_ENTITLEMENTS[sdk=iphone*]" = "MuroCeroExtension/MuroCeroExtension-iOS.entitlements";
 				"CODE_SIGN_ENTITLEMENTS[sdk=macosx*]" = "MuroCeroExtension/MuroCeroExtension-macOS.entitlements";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 3;
+				CURRENT_PROJECT_VERSION = 4;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = "MuroCeroExtension/Info.plist";
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
@@ -1282,6 +1364,66 @@
 				MARKETING_VERSION = 2.0.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.murocero.app.extension.security;
 				PRODUCT_NAME = MuroCeroSecurity;
+				SDKROOT = auto;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		5F102FC6BC3D845010C81925 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				"CODE_SIGN_ENTITLEMENTS[sdk=iphone*]" = "MuroCeroDNSProxy/MuroCeroDNSProxy-iOS.entitlements";
+				"CODE_SIGN_ENTITLEMENTS[sdk=macosx*]" = "MuroCeroDNSProxy/MuroCeroDNSProxy-macOS.entitlements";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 4;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = "MuroCeroDNSProxy/Info.plist";
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 15.0;
+				MARKETING_VERSION = 2.0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = com.murocero.app.dnsproxy;
+				PRODUCT_NAME = MuroCeroDNSProxy;
+				SDKROOT = auto;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		F893356F7B0DE34B150A88EC /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				"CODE_SIGN_ENTITLEMENTS[sdk=iphone*]" = "MuroCeroDNSProxy/MuroCeroDNSProxy-iOS.entitlements";
+				"CODE_SIGN_ENTITLEMENTS[sdk=macosx*]" = "MuroCeroDNSProxy/MuroCeroDNSProxy-macOS.entitlements";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 4;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = "MuroCeroDNSProxy/Info.plist";
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 15.0;
+				MARKETING_VERSION = 2.0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = com.murocero.app.dnsproxy;
+				PRODUCT_NAME = MuroCeroDNSProxy;
 				SDKROOT = auto;
 				SKIP_INSTALL = YES;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx";
@@ -1363,6 +1505,15 @@
 			buildConfigurations = (
 				9269371813CDD67EAE6D7C00 /* Debug */,
 				7C862043BFAF4740A50AC210 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		DC68A46A0E5F6EF4A25D56BD /* Build configuration list for PBXNativeTarget "MuroCeroDNSProxy" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				5F102FC6BC3D845010C81925 /* Debug */,
+				F893356F7B0DE34B150A88EC /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

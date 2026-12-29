@@ -6,5 +6,10 @@
 	<array>
 		<string>group.com.murocero.shared</string>
 	</array>
+	<key>com.apple.developer.networking.networkextension</key>
+	<array>
+		<string>dns-settings</string>
+		<string>dns-proxy-provider</string>
+	</array>
 </dict>
 </plist>

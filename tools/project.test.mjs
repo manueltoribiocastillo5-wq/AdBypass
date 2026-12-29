@@ -45,7 +45,8 @@ test("six independent Safari extension manifests are complete", () => {
     }
     assert.deepEqual(manifest.host_permissions, ["<all_urls>"]);
     const worlds = manifest.content_scripts.map((script) => script.world);
-    assert.deepEqual(worlds, meta.id === "general" ? ["MAIN", "ISOLATED"] : ["ISOLATED"], `${meta.id} content scripts`);
+    assert.deepEqual(worlds, ["MAIN", "ISOLATED"], `${meta.id} content scripts`);
+    assert.ok(manifest.content_scripts[0].js.includes("content/anti-detect.js"), `${meta.id} should inject the anti-detect userscript`);
     assert.ok(manifest.content_scripts.every((script) => script.run_at === "document_start"));
 
     for (const [size, path] of Object.entries(manifest.icons)) {
@@ -238,12 +239,12 @@ test("all five UI languages have identical keys and cover every key used by the 
       assert.ok(dictionaries[language][key], `${language} is missing used key ${key}`);
     }
   }
-  for (const key of ["home.on", "home.off", "home.catTitle", "home.warnExtensions", "cat.general", "cat.other", "cat.custom", "cat.privacy", "cat.social", "cat.security", "dns.title", "dns.install", "dns.statusOn", "dns.statusOff"]) {
+  for (const key of ["home.on", "home.off", "home.catTitle", "home.warnExtensions", "cat.general", "cat.other", "cat.custom", "cat.privacy", "cat.social", "cat.security", "dns.title", "dns.activate", "dns.deactivate", "dns.statusOn", "dns.statusOff", "toast.dnsEnabled"]) {
     assert.ok(referenceKeys.includes(key), `missing 2.0.1 key ${key}`);
   }
 });
 
-test("WebUI HTML loads local assets in order and ships the DNS profile", () => {
+test("WebUI HTML loads local assets in order and the DNS sheet uses integrated activation", () => {
   const html = readText(web("index.html"));
   for (const css of ["base.css", "sheets.css", "panels.css"]) {
     assert.ok(html.includes(`href="${css}"`), `index.html missing ${css}`);
@@ -274,23 +275,13 @@ test("WebUI HTML loads local assets in order and ships the DNS profile", () => {
   assert.ok(!/<script[^>]+src="https?:/i.test(html), "WebUI must not load remote scripts");
   assert.ok(!/<link[^>]+href="https?:/i.test(html), "WebUI must not load remote styles");
 
-  for (const profilePath of [web("murocero-adguard-dns.mobileconfig"), join(ROOT, "docs", "murocero-adguard-dns.mobileconfig")]) {
-    assert.ok(existsSync(profilePath), `missing DNS profile ${profilePath}`);
-    const profile = readText(profilePath);
-    for (const marker of [
-      "com.apple.dnsSettings.managed",
-      "<string>HTTPS</string>",
-      "https://dns.adguard-dns.com/dns-query",
-      "<string>94.140.14.14</string>",
-      "<string>94.140.15.15</string>",
-    ]) {
-      assert.ok(profile.includes(marker), `DNS profile missing ${marker}`);
-    }
-  }
+  assert.ok(!existsSync(web("murocero-adguard-dns.mobileconfig")), "the external DNS profile must be gone");
+  assert.ok(!existsSync(join(ROOT, "docs", "murocero-adguard-dns.mobileconfig")), "the external DNS profile must be gone");
   const hot = readText(web("views-dns.js"));
-  for (const marker of ["94.140.14.14", "94.140.15.15", "https://dns.adguard-dns.com/dns-query", "tls://dns.adguard-dns.com", "dns.adguard-dns.com"]) {
+  for (const marker of ["94.140.14.14", "94.140.15.15", "https://dns.adguard-dns.com/dns-query", "tls://dns.adguard-dns.com", "dns.adguard-dns.com", "enable-dns", "disable-dns"]) {
     assert.ok(hot.includes(marker), `DNS sheet missing ${marker}`);
   }
+  assert.ok(!hot.includes("mobileconfig"), "DNS sheet must not mention external profiles");
 });
 
 test("Xcode project, plists, entitlements, scheme and icons are complete for six extensions", () => {
@@ -312,6 +303,8 @@ test("Xcode project, plists, entitlements, scheme and icons are complete for six
     "com.apple.product-type.application",
     "com.apple.product-type.app-extension",
     "SafariWebExtensionHandler.swift in Sources",
+    "DNSProxyProvider.swift in Sources",
+    "DNSController.swift in Sources",
     "WebUI in Resources",
     "background.js in Resources",
     "manifest.json in Resources",
@@ -320,14 +313,31 @@ test("Xcode project, plists, entitlements, scheme and icons are complete for six
     assert.ok(text.includes(marker), `project.pbxproj missing ${marker}`);
   }
   assert.equal((text.match(/productType = "com\.apple\.product-type\.application"/g) || []).length, 1);
-  assert.equal((text.match(/productType = "com\.apple\.product-type\.app-extension"/g) || []).length, 6, "expected six Safari extension targets");
+  assert.equal((text.match(/productType = "com\.apple\.product-type\.app-extension"/g) || []).length, 7, "expected six Safari extensions plus the DNS proxy");
   for (const meta of EXTENSION_CATEGORIES) {
     const bundle = meta.bundle;
     assert.ok(text.includes(`PRODUCT_BUNDLE_IDENTIFIER = com.murocero.app.extension.${meta.id};`), `missing bundle id for ${meta.id}`);
     assert.ok(text.includes(`${bundle}.appex in Embed Foundation Extensions`), `missing embed phase for ${bundle}`);
   }
+  assert.ok(text.includes("PRODUCT_BUNDLE_IDENTIFIER = com.murocero.app.dnsproxy;"), "missing DNS proxy bundle id");
+  assert.ok(text.includes("MuroCeroDNSProxy.appex in Embed Foundation Extensions"), "missing DNS proxy embed phase");
   assert.ok(text.includes("MARKETING_VERSION = 2.0.1;"));
-  assert.ok(text.includes("CURRENT_PROJECT_VERSION = 3;"));
+  assert.ok(text.includes("CURRENT_PROJECT_VERSION = 4;"));
+
+  const dnsInfo = readText(join(ROOT, "MuroCeroDNSProxy", "Info.plist"));
+  assert.ok(dnsInfo.includes("com.apple.networkextension.dns-proxy"));
+  assert.ok(dnsInfo.includes("DNSProxyProvider"));
+  const dnsController = readText(join(ROOT, "MuroCero", "App", "DNSController.swift"));
+  for (const marker of ["NEDNSSettingsManager", "NEDNSOverHTTPSSettings", "https://dns.adguard-dns.com/dns-query", "94.140.14.14", "94.140.15.15", "saveToPreferences"]) {
+    assert.ok(dnsController.includes(marker), `DNSController missing ${marker}`);
+  }
+  const dnsProvider = readText(join(ROOT, "MuroCeroDNSProxy", "DNSProxyProvider.swift"));
+  assert.ok(dnsProvider.includes("NEDNSProxyProvider"), "DNS proxy must subclass NEDNSProxyProvider");
+  const appEntitlements = readText(join(ROOT, "MuroCero", "App", "MuroCero-iOS.entitlements"));
+  assert.ok(appEntitlements.includes("com.apple.developer.networking.networkextension"), "app needs the Network Extension entitlement");
+  assert.ok(appEntitlements.includes("<string>dns-settings</string>"));
+  const proxyEntitlements = readText(join(ROOT, "MuroCeroDNSProxy", "MuroCeroDNSProxy-iOS.entitlements"));
+  assert.ok(proxyEntitlements.includes("dns-proxy-provider"), "DNS proxy needs dns-proxy-provider");
 
   const extInfo = readText(join(ROOT, "MuroCeroExtension", "Info.plist"));
   assert.ok(extInfo.includes("com.apple.Safari.web-extension"));
@@ -410,12 +420,18 @@ test("native bridge, extensions, categories and DNS detection share ids and keys
   }
 
   const native = readText(join(ROOT, "MuroCero", "App", "NativeBridge.swift"));
-  for (const marker of ["openDnsProfile", "dnsActive", "extensions", "SFSafariExtensionManager.getStateOfSafariExtension", "MuroCeroDNSProbe", "getaddrinfo", "0.0.0.0"]) {
+  for (const marker of ["enableDns", "disableDns", "dnsActive", "dnsManaged", "extensions", "SFSafariExtensionManager.getStateOfSafariExtension", "MuroCeroDNSProbe", "getaddrinfo", "0.0.0.0", "MuroCeroDNS.enable", "MuroCeroDNS.disable"]) {
     assert.ok(native.includes(marker), `NativeBridge missing ${marker}`);
   }
+  assert.ok(!native.includes("openDnsProfile"), "NativeBridge must not use the external profile flow");
   const app = readText(web("app.js"));
-  for (const action of ["getState", "saveSettings", "openSafariSettings", "openDnsProfile", "refreshState"]) {
+  for (const action of ["getState", "saveSettings", "openSafariSettings", "enableDns", "disableDns", "refreshState"]) {
     assert.ok(app.includes(`"${action}"`), `app.js missing native action ${action}`);
+  }
+  assert.ok(!app.includes("openDnsProfile"), "app.js must not use the external profile flow");
+  const antiDetect = readText(ext("Resources", "content", "anti-detect.js"));
+  for (const marker of ["canRunAds", "adsbygoogle", "googletag", "BlockAdBlock", "FuckAdBlock", "XMLHttpRequest", "window.fetch", "getBoundingClientRect", "offsetWidth", "status: 200"]) {
+    assert.ok(antiDetect.includes(marker), `anti-detect.js missing ${marker}`);
   }
   const home = readText(web("views-home.js"));
   for (const marker of ["home.on", "home.off", "home.safariOn", "home.safariOff", "home.warnExtensions", "EXTENSION_CATEGORIES", "blockSecurity", "blockCustom"]) {

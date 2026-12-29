@@ -1,15 +1,18 @@
-/* MuroCero — system-wide AdGuard DNS sheet and profile tutorial. */
-
-function dnsStepList(items) {
-  return `<ol class="instruction-list">${items.map((item, index) => `<li><span class="step-num">${index + 1}</span><p>${item}</p></li>`).join("")}</ol>`;
-}
+/* MuroCero — integrated AdGuard DNS sheet (Network Extension, one confirmation). */
 
 function renderDnsSheet() {
   const info = protectionInfo();
   const dns = info.dns;
+  const managed = ui.native.dnsManaged === true;
+  const busy = ui.dnsBusy === true;
   const cls = dns.on === true ? "is-on" : dns.on === false ? "is-off" : "is-unknown";
   const statusTitle = dns.on === true ? t("dns.statusOn") : dns.on === false ? t("dns.statusOff") : t("dns.statusChecking");
   const statusText = dns.on === true ? t("dns.statusOnText") : dns.on === false ? t("dns.statusOffText") : t("dns.statusCheckingText");
+  const action = managed ? "disable-dns" : "enable-dns";
+  const actionLabel = managed
+    ? (busy ? t("dns.deactivating") : t("dns.deactivate"))
+    : (busy ? t("dns.activating") : t("dns.activate"));
+  const actionIcon = managed ? "x" : busy ? "refresh" : "shieldCheck";
 
   return `<div class="overlay" data-action="backdrop">
     <div class="sheet dns-sheet" role="dialog" aria-modal="true" aria-labelledby="dns-title">
@@ -28,6 +31,15 @@ function renderDnsSheet() {
           </button>
         </div>
 
+        <section class="dns-install" aria-labelledby="dns-install-title">
+          <h3 id="dns-install-title">${t("dns.activateTitle")}</h3>
+          <p>${t("dns.activateLead")}</p>
+          <button class="btn ${managed ? "btn-soft" : "btn-primary"} btn-block ${busy ? "is-busy" : ""}" type="button" data-action="${action}" ${busy ? "disabled" : ""}>
+            ${icon(actionIcon, 18)}<span>${actionLabel}</span>
+          </button>
+          <p class="inline-hint">${icon("info", 15)}<span>${t("dns.activateHint")}</span></p>
+        </section>
+
         <section class="dns-card" aria-labelledby="dns-server-title">
           <div class="dns-card-head">
             <span class="tile tile-teal">${icon("dns", 18)}</span>
@@ -41,23 +53,10 @@ function renderDnsSheet() {
           </dl>
         </section>
 
-        <section class="dns-install" aria-labelledby="dns-install-title">
-          <h3 id="dns-install-title">${t("dns.installTitle")}</h3>
-          <p>${t("dns.installLead")}</p>
-          <button class="btn btn-primary btn-block ${ui.openingDns ? "is-busy" : ""}" type="button" data-action="open-dns-profile" ${ui.openingDns ? "disabled" : ""}>
-            ${icon(ui.openingDns ? "refresh" : "download", 18)}<span>${ui.openingDns ? t("dns.installing") : t("dns.install")}</span>
-          </button>
-          <p class="inline-hint">${icon("info", 15)}<span>${t("dns.installHint")}</span></p>
-        </section>
-
-        <section class="dns-steps" aria-label="${t("dns.installTitle")}">
+        <section class="dns-steps" aria-label="${t("dns.managedTitle")}">
           <div class="dns-platform-card">
-            <h3>${icon("scroll", 18)}<span>${t("dns.iosTitle")}</span></h3>
-            ${dnsStepList([t("dns.ios1"), t("dns.ios2"), t("dns.ios3"), t("dns.ios4")])}
-          </div>
-          <div class="dns-platform-card">
-            <h3>${icon("auto", 18)}<span>${t("dns.macTitle")}</span></h3>
-            ${dnsStepList([t("dns.mac1"), t("dns.mac2"), t("dns.mac3"), t("dns.mac4")])}
+            <h3>${icon("auto", 18)}<span>${t("dns.managedTitle")}</span></h3>
+            <p>${t("dns.managedText")}</p>
           </div>
         </section>
 

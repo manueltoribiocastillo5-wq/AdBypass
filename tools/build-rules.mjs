@@ -827,18 +827,18 @@ function extensionManifest(categoryId, ruleResources) {
   const meta = EXTENSION_CATEGORIES.find((entry) => entry.id === categoryId);
   const name = `MuroCero ${meta.label}`;
   const contentScripts = [];
-  // Only the General extension carries the anti-detect userscript. Every
-  // extension has its own bridge for its own cosmetic CSS and counters.
-  if (categoryId === "general") {
-    contentScripts.push({
-      matches: ["<all_urls>"],
-      js: ["content/anti-detect.js"],
-      run_at: "document_start",
-      world: "MAIN",
-      all_frames: false,
-      match_about_blank: false,
-    });
-  }
+  // Every extension ships the anti-detect userscript so anti-adblock walls
+  // stay hidden whichever category is on. The script guards itself with a
+  // shared symbol and runs only once per page. Each extension also has its
+  // own bridge for its own cosmetic CSS and counters.
+  contentScripts.push({
+    matches: ["<all_urls>"],
+    js: ["content/anti-detect.js"],
+    run_at: "document_start",
+    world: "MAIN",
+    all_frames: false,
+    match_about_blank: false,
+  });
   contentScripts.push({
     matches: ["<all_urls>"],
     js: ["content/bridge.js"],

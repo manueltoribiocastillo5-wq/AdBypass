@@ -1125,7 +1125,7 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: 14px;
-  padding: calc(20px + env(safe-area-inset-top, 0px)) 66px 16px 20px;
+  padding: 18px 66px 14px 20px;
   background: linear-gradient(150deg, #0a84ff 0%, #5e5ce6 100%);
   color: #ffffff;
 }
@@ -1156,7 +1156,7 @@
 .plus-close,
 .plus-head .plus-close {
   position: absolute;
-  top: calc(10px + env(safe-area-inset-top, 0px));
+  top: 10px;
   right: 12px;
   z-index: 20;
   display: inline-flex;
@@ -1301,6 +1301,23 @@
 
 .keyboard-open .plus-sheet {
   max-height: calc(var(--vv-height, 100dvh) - max(6px, env(safe-area-inset-top, 0px)));
+}
+
+/* Keyboard open: keep the code card reachable and compact the header. */
+.keyboard-open .plus-head {
+  padding-top: 12px;
+  padding-bottom: 10px;
+}
+
+.keyboard-open .plus-head p,
+.keyboard-open .plus-head .eyebrow-dark {
+  display: none;
+}
+
+.keyboard-open .plus-body {
+  padding-top: 8px;
+  padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  scroll-padding-bottom: 16px;
 }
 
 @media (max-width: 700px) {

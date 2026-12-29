@@ -89,7 +89,7 @@ const ui = {
   tutorialPlatform: guessPlatform(),
   platformTouched: false,
   openingSettings: false,
-  openingDns: false,
+  dnsBusy: false,
   checkingDns: false,
   reloadingFilters: false,
   restoring: false,
@@ -109,6 +109,7 @@ const ui = {
     extensionEnabled: null,
     extensions: {},
     dnsActive: null,
+    dnsManaged: false,
     extensionLastActive: 0,
     stats: {},
     fallback: false,
@@ -345,6 +346,9 @@ function applyNativeState(response) {
   if (Object.prototype.hasOwnProperty.call(response, "dnsActive")) {
     native.dnsActive = response.dnsActive === true ? true : response.dnsActive === false ? false : null;
   }
+  if (Object.prototype.hasOwnProperty.call(response, "dnsManaged")) {
+    native.dnsManaged = response.dnsManaged === true;
+  }
   if (typeof response.extensionLastActive === "number") native.extensionLastActive = response.extensionLastActive;
   if (response.stats && typeof response.stats === "object") {
     const merged = { ...(ui.cachedStats || {}) };
@@ -426,6 +430,7 @@ function liveStateKey() {
     stats.activeTotal || 0,
     JSON.stringify(ui.native.extensions || {}),
     ui.native.dnsActive,
+    ui.native.dnsManaged,
   ]);
 }
 
@@ -644,28 +649,33 @@ async function openSafariSettings() {
   }
 }
 
-async function openDnsProfile() {
-  if (ui.openingDns) return;
+async function setManagedDns(enable) {
+  if (ui.dnsBusy) return;
   if (!Native.available) {
     showToast(t("toast.dnsPreview"));
     return;
   }
-  ui.openingDns = true;
+  ui.dnsBusy = true;
   if (ui.sheet === "dns") render();
   let response = { ok: false, unavailable: true };
   try {
-    response = await Native.call("openDnsProfile");
+    response = await Native.call(enable ? "enableDns" : "disableDns");
   } catch (_error) {
     response = { ok: false };
   }
-  ui.openingDns = false;
+  ui.dnsBusy = false;
   if (response && response.ok) {
+    if (Object.prototype.hasOwnProperty.call(response, "dnsManaged")) {
+      ui.native.dnsManaged = response.dnsManaged === true;
+    }
     applyNativeState(response);
     if (ui.sheet === "dns") render();
-    showToast(t(response.dnsProfileShared ? "toast.dnsShared" : "toast.dnsOpened"));
+    else updateLiveDom();
+    showToast(t(enable ? "toast.dnsEnabled" : "toast.dnsDisabled"));
   } else {
     if (ui.sheet === "dns") render();
-    showToast(t("toast.dnsError"));
+    else updateLiveDom();
+    showToast(t(enable ? "toast.dnsEnableError" : "toast.dnsDisableError"));
   }
 }
 
@@ -900,8 +910,11 @@ function handleAction(action, element) {
       ui.sheet = "dns";
       render();
       break;
-    case "open-dns-profile":
-      void openDnsProfile();
+    case "enable-dns":
+      void setManagedDns(true);
+      break;
+    case "disable-dns":
+      void setManagedDns(false);
       break;
     case "check-dns":
       void checkDnsNow();
@@ -1030,6 +1043,7 @@ function setupKeyboardAndConnectivity() {
     const vv = window.visualViewport;
     if (!vv) return;
     root.style.setProperty("--vv-height", `${Math.round(vv.height)}px`);
+    root.style.setProperty("--vv-top", `${Math.round(vv.offsetTop || 0)}px`);
     root.classList.toggle("keyboard-open", vv.height < window.innerHeight * 0.78);
   };
   if (window.visualViewport) {

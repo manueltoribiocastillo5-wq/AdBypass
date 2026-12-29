@@ -104,6 +104,20 @@
                ReferencedContainer = "container:MuroCero.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
+         <BuildActionEntry
+            buildForTesting = "YES"
+            buildForRunning = "YES"
+            buildForProfiling = "YES"
+            buildForArchiving = "YES"
+            buildForAnalyzing = "YES">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "ACD94C1E1233B1710BCC1ACA"
+               BuildableName = "MuroCeroDNSProxy.appex"
+               BlueprintName = "MuroCeroDNSProxy"
+               ReferencedContainer = "container:MuroCero.xcodeproj">
+            </BuildableReference>
+         </BuildActionEntry>
       </BuildActionEntries>
    </BuildAction>
    <TestAction

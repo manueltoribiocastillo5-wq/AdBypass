@@ -22,7 +22,7 @@ Bloqueador de anuncios y rastreadores para Safari en iPhone, iPad y Mac, con byp
 - **App SwiftUI** estilo Apple que aloja la interfaz web local (`MuroCero/WebUI`) en un `WKWebView`. La misma UI se puede abrir en un navegador para diseñarla.
 - **Portada oscura 2.0.1**: logo nuevo, iconos de escudo/velocidad/privacidad, interruptor central grande rojo/verde, título «Protección activada/deshabilitada», subtítulo con estado de Safari y DNS, botón verde rápido, seis categorías con su estado y tarjeta DNS.
 - **Seis extensiones de Safari independientes** (General, Otros, Personalizado, Privacidad, Redes sociales y Seguridad), cada una con su bundle, manifiesto, lista y reparto de reglas propios. La app detecta si alguna está en «No» en Ajustes → Safari → Extensiones y avisa.
-- **DNS de AdGuard a nivel de sistema**: sonda real del resolutor, hoja DNS con IPv4/DoH/DoT/Host, perfil `.mobileconfig` y tutorial para iOS y macOS.
+- **DNS de AdGuard integrado a nivel de sistema**: se activa dentro de la app con la extensión de red integrada (`NEDNSSettingsManager`) y una sola confirmación del sistema, sin descargar ni instalar perfiles externos. Incluye sonda real del resolutor y hoja DNS con IPv4/DoH/DoT/Host.
 - **Selector de idioma al abrir**: español, inglés, portugués, francés y alemán (cinco idiomas con paridad de claves comprobada por test). La interfaz, las vistas y el popup usan los cinco.
 - **Tutorial paso a paso** con botón que abre los ajustes de Safari:
   - macOS: `SFSafariApplication.showPreferencesForExtension`;
@@ -44,6 +44,7 @@ MuroCero/
     NativeBridge.swift              Puente JS → Swift (estado, ajustes, ajustes de Safari, compras)
     StoreKitManager.swift           Compra y restauración de Plus (StoreKit 2)
     SharedConfig.swift              IDs y claves compartidas (se compila en ambos targets)
+    DNSController.swift             Activa/desactiva AdGuard DNS con NEDNSSettingsManager
     Assets.xcassets/                AppIcon (iOS + macOS) y AccentColor
     MuroCero-iOS.entitlements
     MuroCero-macOS.entitlements
@@ -55,7 +56,11 @@ MuroCero/
     icons.js
     views-home.js, views-language.js, views-tutorial.js, views-settings.js, views-plus.js, views-dns.js
     app.js                          Estado, i18n, puente nativo y render
-    murocero-adguard-dns.mobileconfig  Perfil DNS de AdGuard
+MuroCeroDNSProxy/
+  DNSProxyProvider.swift            Extensión DNS Proxy (NEDNSProxyProvider)
+  Info.plist                        NSExtensionPointIdentifier: com.apple.networkextension.dns-proxy
+  MuroCeroDNSProxy-iOS.entitlements
+  MuroCeroDNSProxy-macOS.entitlements
 MuroCeroExtension/
   Info.plist                        NSExtensionPointIdentifier: com.apple.Safari.web-extension
   SafariWebExtensionHandler.swift   Mensajes nativos: getConfig, saveSettings, syncStats, heartbeat
@@ -100,14 +105,14 @@ THIRD_PARTY_NOTICES.md              Licencias y atribución de las listas
    - App Group: `group.com.murocero.shared`
    - Producto Plus (StoreKit): `com.murocero.app.plus`
 
-   Si los cambias, actualiza `MuroCero/App/SharedConfig.swift`, `tools/make-xcodeproj.py`, los cuatro archivos `.entitlements` y el producto en App Store Connect.
-4. Comprueba que la app y los seis targets de extensión tienen la capability **App Groups** con `group.com.murocero.shared` (los entitlements ya la declaran; el perfil de aprovisionamiento debe incluirla).
+   Si los cambias, actualiza `MuroCero/App/SharedConfig.swift`, `tools/make-xcodeproj.py`, los archivos `.entitlements` y el producto en App Store Connect.
+4. Comprueba que la app y los seis targets de extensión tienen la capability **App Groups** con `group.com.murocero.shared` (los entitlements ya la declaran; el perfil de aprovisionamiento debe incluirla). La app (`com.murocero.app`) y el proxy DNS (`com.murocero.app.dnsproxy`) necesitan la capability **Network Extensions** activada; sus entitlements declaran `dns-settings` y `dns-proxy-provider`.
 5. Elige el esquema **MuroCero** y ejecuta en *My Mac* o en un iPhone/iPad.
 6. En la app, pulsa **Activar en Safari** y sigue el tutorial. El botón **Abrir Ajustes de Safari** lleva a la pantalla correcta:
    - **macOS:** Safari → Ajustes → Extensiones → activa las seis extensiones **MuroCero**.
    - **iOS:** se abre Ajustes de la app; sigue la ruta Ajustes → Apps → Safari → Extensiones y activa las seis extensiones MuroCero.
 7. Activa las seis extensiones y permite el acceso en los sitios que quieras. La app comprueba su estado y avisa de cuáles están en «No».
-8. Para el DNS, abre la tarjeta **DNS de AdGuard** → **Instalar perfil DNS** y sigue los pasos de la hoja (perfil `murocero-adguard-dns.mobileconfig`).
+8. Para el DNS, abre la tarjeta **DNS de AdGuard** → **Activar DNS con AdGuard** y confirma el aviso del sistema. Se aplica a todo el dispositivo sin instalar ningún perfil.
 
 Notas de empaquetado:
 
@@ -181,7 +186,7 @@ python3 tools/make-xcodeproj.py # project.pbxproj + esquema compartido
 - **`content/bridge.js`** (mundo aislado): pide la configuración al background, la reenvía al mundo de página por `window.postMessage` (`murocero-bridge` → `murocero-main`), inyecta el CSS cosmético y agrupa la telemetría (máximo 50 eventos por mensaje, envío diferido 1,8 s).
 - **`content/anti-detect.js`** (mundo de página): guarda referencias nativas antes de que la página las toque, instala señuelos y parches, observa el DOM y retira muros/restaura scroll. Todo va envuelto en `try/catch` para no romper nunca la página.
 - **Mensajes nativos** (`SafariWebExtensionHandler.swift`): `getConfig`, `saveSettings`, `syncStats` y `heartbeat`; validan tamaño y JSON antes de escribir en el App Group y guardan un latido por categoría.
-- **Puente de la app** (`NativeBridge.swift`): `getState`, `refreshState`, `saveSettings`, `openSafariSettings`, `openDnsProfile`, `purchasePlus`, `restorePurchases`. Responde con `window.__muroceroNative.receive(id, json)`.
+- **Puente de la app** (`NativeBridge.swift`): `getState`, `refreshState`, `saveSettings`, `openSafariSettings`, `enableDns`, `disableDns`, `purchasePlus`, `restorePurchases`. Responde con `window.__muroceroNative.receive(id, json)`.
 - **Claves del App Group** (`group.com.murocero.shared`): `murocero.settings`, `murocero.stats.<categoría>`, `murocero.plus`, `murocero.lastActive.<categoría>`, `murocero.extensionStates`, `murocero.dnsActive`.
 
 En un navegador normal la UI funciona con `Native.available = false`: muestra «Protección deshabilitada», Safari y DNS como «sin comprobar», un aviso de vista previa y guarda el estado en `localStorage`.
@@ -216,10 +221,10 @@ node --test tools/build-rules.test.mjs tools/project.test.mjs
 23 tests que cubren:
 
 - el convertidor: filtros de red, opciones, excepciones, `$document`, regex, cosmética, topes, partición en 25.000, IDs y validación DNR;
-- los artefactos generados: seis manifests MV3, `rule_resources` por extensión, todos los archivos de reglas (≤ 25.000, IDs únicos y secuenciales por extensión, esquema válido), totales del catálogo, datos cosméticos, iconos, recursos y perfil DNS;
+- los artefactos generados: seis manifests MV3, `rule_resources` por extensión, todos los archivos de reglas (≤ 25.000, IDs únicos y secuenciales por extensión, esquema válido), totales del catálogo, datos cosméticos, iconos y recursos;
 - la UI: paridad de claves i18n, claves usadas, orden de scripts (incluida `views-dns.js`) y ausencia de recursos remotos;
-- el proyecto Xcode: IDs únicos y referencias completas en `project.pbxproj`, seis targets de extensión, plists 2.0.1, entitlements, esquema, AppIcon y claves compartidas;
-- el puente nativo: IDs de las seis extensiones, detección de estados, sonda DNS, heartbeat y popup.
+- el proyecto Xcode: IDs únicos y referencias completas en `project.pbxproj`, seis targets de extensión Safari y el proxy DNS, plists 2.0.1, entitlements de Network Extension, esquema, AppIcon y claves compartidas;
+- el puente nativo: IDs de las seis extensiones, detección de estados, activación DNS integrada, sonda DNS, heartbeat, antidetect y popup.
 
 Además se revisó la UI en Chromium (Playwright) a 1280×800 y 390×844: selector de idioma, inicio, los cinco pasos del tutorial, ajustes, Plus y cierre de hojas, sin errores de consola. **No se ha compilado ni ejecutado la app en Xcode/macOS/iOS en este entorno**, así que la compilación Swift, la firma, StoreKit y la carga real en Safari quedan por comprobar en un Mac.
 
