@@ -94,11 +94,6 @@
   "tut.s2Open": "Abrir Definições do Safari",
   "tut.s2Opening": "A abrir Definições…",
   "tut.s2PreviewHint": "Na app para iPhone, iPad ou Mac, este botão abre as definições do Safari diretamente.",
-  "tut.mockTitle": "Definições do Safari",
-  "tut.mockRow1": "MuroCero",
-  "tut.mockRow1Sub": "Extensões",
-  "tut.mockRow2": "Permitir em todos os sites",
-  "tut.mockRow2Sub": "Acesso",
 
   "tut.s3Title": "Dê acesso aos sites",
   "tut.s3Lead": "O Safari não deixa uma extensão bloquear nada sem permissão. Escolha «Permitir em todos os sites» para o MuroCero funcionar em todo o lado.",

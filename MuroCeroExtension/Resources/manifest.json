@@ -75,6 +75,11 @@
         "path": "rules/ads_2.json"
       },
       {
+        "id": "ads_3",
+        "enabled": true,
+        "path": "rules/ads_3.json"
+      },
+      {
         "id": "trackers_1",
         "enabled": true,
         "path": "rules/trackers_1.json"
@@ -83,6 +88,11 @@
         "id": "trackers_2",
         "enabled": true,
         "path": "rules/trackers_2.json"
+      },
+      {
+        "id": "trackers_3",
+        "enabled": true,
+        "path": "rules/trackers_3.json"
       },
       {
         "id": "social_1",

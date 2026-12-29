@@ -19,7 +19,7 @@ function renderPlusSheet() {
 
   const codeBox = plus
     ? ""
-    : `<section class="code-card" aria-labelledby="code-title">
+    : `<section class="code-card" id="plus-code-card" aria-labelledby="code-title">
         <div class="code-head">
           <span class="tile tile-violet">${icon("gift", 18)}</span>
           <div class="code-copy">
@@ -28,10 +28,10 @@ function renderPlusSheet() {
           </div>
         </div>
         <div class="code-row">
-          <input class="code-input ${ui.codeFeedback?.tone === "error" ? "is-error" : ""}" id="plus-code" type="text" inputmode="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="${escapeHtml(t("plus.codePlaceholder"))}" aria-label="${escapeHtml(t("plus.codeTitle"))}" />
-          <button class="btn btn-primary code-apply" type="button" data-action="redeem-code">${icon("check", 16)}<span>${t("plus.codeApply")}</span></button>
+          <input class="code-input ${ui.codeFeedback?.tone === "error" ? "is-error" : ""}" id="plus-code" type="text" inputmode="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="${escapeHtml(t("plus.codePlaceholder"))}" aria-label="${escapeHtml(t("plus.codeTitle"))}" aria-invalid="${ui.codeFeedback?.tone === "error" ? "true" : "false"}" />
+          <button class="btn btn-primary code-apply" id="plus-code-apply" type="button" data-action="redeem-code">${icon("check", 16)}<span>${t("plus.codeApply")}</span></button>
         </div>
-        ${ui.codeFeedback ? `<p class="code-feedback ${ui.codeFeedback.tone === "ok" ? "is-ok" : "is-error"}" id="code-feedback" role="status">${escapeHtml(ui.codeFeedback.text)}</p>` : ""}
+        <p class="code-feedback ${ui.codeFeedback?.tone === "ok" ? "is-ok" : ui.codeFeedback?.tone === "error" ? "is-error" : "is-empty"}" id="code-feedback" role="status" aria-live="polite"${ui.codeFeedback ? "" : " hidden"}>${ui.codeFeedback ? escapeHtml(ui.codeFeedback.text) : ""}</p>
       </section>`;
 
   const plusCta = plus
@@ -40,13 +40,14 @@ function renderPlusSheet() {
 
   return `<div class="overlay" data-action="backdrop">
     <div class="sheet plus-sheet" role="dialog" aria-modal="true" aria-labelledby="plus-title">
-      <div class="plus-hero">
-        <div class="plus-hero-glow"></div>
-        <button class="close-btn close-btn-light" type="button" data-action="close-sheet" aria-label="${t("plus.close")}">${icon("x", 18)}</button>
-        <span class="eyebrow eyebrow-dark">${icon("sparkles", 14)}<span>${t("plus.badge")}</span></span>
-        <h2 id="plus-title">${t("plus.title")}</h2>
-        <p>${t("plus.lead")}</p>
-      </div>
+      <header class="plus-head">
+        <div class="plus-head-copy">
+          <span class="eyebrow eyebrow-dark">${icon("sparkles", 14)}<span>${t("plus.badge")}</span></span>
+          <h2 id="plus-title">${t("plus.title")}</h2>
+          <p>${t("plus.lead")}</p>
+        </div>
+        <button class="close-btn plus-close" type="button" data-action="close-sheet" aria-label="${t("plus.close")}">${icon("x", 20)}</button>
+      </header>
       <div class="sheet-scroll plus-body" tabindex="0">
         <div class="free-banner">
           <span class="free-banner-ic">${icon("shieldCheck", 22)}</span>

@@ -94,11 +94,6 @@
   "tut.s2Open": "Ouvrir les réglages de Safari",
   "tut.s2Opening": "Ouverture des réglages…",
   "tut.s2PreviewHint": "Dans l’app pour iPhone, iPad ou Mac, ce bouton ouvre directement les réglages de Safari.",
-  "tut.mockTitle": "Réglages de Safari",
-  "tut.mockRow1": "MuroCero",
-  "tut.mockRow1Sub": "Extensions",
-  "tut.mockRow2": "Autoriser sur tous les sites web",
-  "tut.mockRow2Sub": "Accès",
 
   "tut.s3Title": "Donnez-lui accès aux sites",
   "tut.s3Lead": "Safari n’autorise aucune extension à bloquer quoi que ce soit sans permission. Choisissez « Autoriser sur tous les sites web » pour que MuroCero agisse partout.",

@@ -18,8 +18,11 @@ const RULES_INDEX = globalThis.MUROCERO_RULES_INDEX || { categories: {}, totals:
 const COSMETIC = globalThis.MuroCeroCosmetic || {};
 const CATEGORY_IDS = Object.keys(RULES_INDEX.categories || {});
 const CONFIG_TTL_MS = 5_000;
-const MAX_SELECTORS_PER_PAGE = 6_500;
-const MAX_GENERIC_PER_PAGE = 3_600;
+const MAX_SELECTORS_PER_PAGE = 14_000;
+const MAX_GENERIC_PER_PAGE = 9_000;
+// Give generic cosmetics to the categories that actually need them. Ads and
+// annoyances carry most generic selectors; trackers and social lists are small.
+const GENERIC_BUDGET = { ads: 4_200, trackers: 700, social: 250, annoyances: 2_800, malicious: 100, plus: 950 };
 const TELEMETRY_KEYS = [
   "wallsRemoved",
   "scrollRestored",
@@ -204,7 +207,7 @@ function queueApplyRulesets(config) {
 /** Return cosmetic selectors for one hostname, already capped for performance. */
 function cosmeticForHost(hostname, config) {
   const host = String(hostname || "").toLowerCase().replace(/\.$/, "");
-  if (!host) return { selectors: [], groups: [] };
+  if (!host) return { selectors: [], groups: [], dynamic: [] };
 
   const suffixes = [];
   const parts = host.split(".");
@@ -249,20 +252,25 @@ function cosmeticForHost(hostname, config) {
     return true;
   };
 
-  // Share the generic budget across active categories so one large list
-  // (ads) cannot starve trackers, annoyances or social widgets.
-  const perCategoryGeneric = Math.max(250, Math.floor(MAX_GENERIC_PER_PAGE / Math.max(1, candidates.length)));
+  // Give each active category a fixed generic budget so ads and annoyances
+  // get enough rules without starving the others.
+  const fallbackBudget = Math.max(250, Math.floor(MAX_GENERIC_PER_PAGE / Math.max(1, candidates.length)));
   for (const bucket of candidates) {
     bucket.added = [];
+    const categoryBudget = Math.min(fallbackBudget * 4, GENERIC_BUDGET[bucket.categoryId] || fallbackBudget);
     let categoryGeneric = 0;
     for (const selector of bucket.specific) add(bucket, selector, bucket.categoryId);
     for (const selector of bucket.generic) {
-      if (categoryGeneric >= perCategoryGeneric) break;
+      if (categoryGeneric >= categoryBudget) break;
       if (add(bucket, selector, bucket.categoryId)) categoryGeneric += 1;
     }
     if (bucket.added.length) groups.push({ category: bucket.categoryId, selectors: bucket.added });
   }
-  return { selectors: result, groups };
+  // The userscript removes dynamic ads with an observer. Send only the first
+  // batch of selectors: enough for common ad slots and host-specific rules,
+  // without posting tens of thousands of strings to every page.
+  const dynamic = result.slice(0, 1_500);
+  return { selectors: result, groups, dynamic };
 }
 
 function ruleCategory(ruleId) {
@@ -432,6 +440,7 @@ async function getConfigForContent(hostname) {
     config: publicConfig(config),
     cosmetic: cosmetic.selectors,
     cosmeticGroups: cosmetic.groups,
+    cosmeticDynamic: cosmetic.dynamic,
   };
 }
 

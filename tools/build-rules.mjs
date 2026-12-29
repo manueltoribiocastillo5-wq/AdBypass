@@ -16,15 +16,17 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
-export const MAX_RULES_PER_FILE = 50_000;
+// Safari can reject rulesets that sit right at its documented 50k ceiling.
+// Smaller chunks keep every list valid and make Safari apply all of them.
+export const MAX_RULES_PER_FILE = 25_000;
 export const MAX_URL_FILTER_LENGTH = 2_000;
 export const MAX_REGEX_FILTER_LENGTH = 2_000;
 
 // Cosmetic lists from public filter lists can contain tens of thousands of
 // selectors. Injecting them all into every page is expensive, so the builder
 // keeps a high-value subset in source order. Network blocking is not capped.
-export const MAX_GENERIC_COSMETIC = 5_000;
-export const MAX_SPECIFIC_COSMETIC = 14_000;
+export const MAX_GENERIC_COSMETIC = 20_000;
+export const MAX_SPECIFIC_COSMETIC = 40_000;
 
 /** Free categories are always complete. "plus" only adds extra protection. */
 export const CATEGORIES = [
@@ -256,7 +258,28 @@ function cleanCosmeticSelector(raw) {
   if (PROCEDURAL_MARKERS.some((marker) => selector.includes(marker))) return null;
   // Keep selectors single-line and reasonably short for stylesheet performance.
   if (selector.length > 500 || /[\r\n]/.test(selector)) return null;
+  // Never let a cosmetic rule hide a whole document or inject raw CSS.
+  if (/[{}<>@]/.test(selector)) return null;
+  if (/^\s*(?:html|body|\*|:root)(?=$|[\s.#:[,>+~])/i.test(selector)) return null;
+  // One bad selector makes Safari drop the whole selector list; keep the
+  // style syntax simple and balanced.
+  if ((selector.match(/\[/g) || []).length !== (selector.match(/\]/g) || []).length) return null;
+  if ((selector.match(/\(/g) || []).length !== (selector.match(/\)/g) || []).length) return null;
+  if ((selector.match(/"/g) || []).length % 2 !== 0) return null;
   return selector;
+}
+
+/** Rank generic selectors so high-value ad slots survive the list cap. */
+function genericSelectorScore(selector) {
+  let score = 0;
+  if (/adsbygoogle|googlesyndication|doubleclick|google_ads_iframe|div-gpt-ad|gpt-ad/i.test(selector)) score += 120;
+  if (/taboola|outbrain|zergnet|mgid|revcontent|trc_related|sponsored/i.test(selector)) score += 80;
+  if (/\.(?:ad|ads|advert|advertisement|ad-banner|ad-container|ad-wrapper|ad-slot|ad-unit|promo|adsbox)(?=$|[\s.#:[,>+~])/i.test(selector)) score += 75;
+  if (/^#(?:ad|ads|advert|advertisement)(?:[-_]|$)/i.test(selector)) score += 60;
+  if (/\[(?:id|class)[*^$~|]?=.*(?:ad|sponsor|banner)/i.test(selector)) score += 45;
+  if (/:has\(/.test(selector)) score -= 10;
+  if (selector.length > 180) score -= 15;
+  return score;
 }
 
 function parseDomainList(raw) {
@@ -546,6 +569,7 @@ export function parseFilterList(text, category = "ads", limits = {}) {
   const maxGeneric = limits.maxGeneric ?? MAX_GENERIC_COSMETIC;
   const maxSpecific = limits.maxSpecific ?? MAX_SPECIFIC_COSMETIC;
   const network = [];
+  const rawNetwork = [];
   const seenNetwork = new Set();
   const cosmetic = createCosmeticBucket();
   const skipped = Object.create(null);
@@ -586,15 +610,27 @@ export function parseFilterList(text, category = "ads", limits = {}) {
       skip(parsed.skipped);
       continue;
     }
-    for (const rule of parsed.rules || []) {
-      const key = JSON.stringify([rule.priority, rule.action, rule.condition]);
-      if (seenNetwork.has(key)) {
-        skip("duplicate");
-        continue;
-      }
-      seenNetwork.add(key);
-      network.push(rule);
+    for (const rule of parsed.rules || []) rawNetwork.push(rule);
+  }
+
+  // Remove exact duplicates (priority does not make a rule different) and
+  // block rules that conflict with an allow rule for the same condition.
+  const allowConditions = new Set();
+  for (const rule of rawNetwork) {
+    if (rule.action.type !== "block") allowConditions.add(JSON.stringify(rule.condition));
+  }
+  for (const rule of rawNetwork) {
+    if (rule.action.type === "block" && allowConditions.has(JSON.stringify(rule.condition))) {
+      skip("conflict");
+      continue;
     }
+    const key = JSON.stringify([rule.action, rule.condition]);
+    if (seenNetwork.has(key)) {
+      skip("duplicate");
+      continue;
+    }
+    seenNetwork.add(key);
+    network.push(rule);
   }
 
   return { category, lines, network, cosmetic: finaliseCosmetic(cosmetic, maxGeneric, maxSpecific), skipped };
@@ -648,7 +684,12 @@ function finaliseCosmetic(bucket, maxGeneric = MAX_GENERIC_COSMETIC, maxSpecific
   // Keep selectors in source order: filter authors put the most useful generic
   // rules near the top of each section. Caps keep per-page style work small.
   const genericAll = [...bucket.generic];
-  const generic = genericAll.slice(0, Math.max(0, maxGeneric));
+  // Stable sort by usefulness; source order remains the tie breaker.
+  const rankedGeneric = genericAll
+    .map((selector, index) => ({ selector, index, score: genericSelectorScore(selector) }))
+    .sort((a, b) => b.score - a.score || a.index - b.index)
+    .map((entry) => entry.selector);
+  const generic = rankedGeneric.slice(0, Math.max(0, maxGeneric));
   const genericSet = new Set(generic);
 
   const specific = {};
@@ -783,24 +824,35 @@ export function build({ root = process.cwd(), quiet = false } = {}) {
   const cosmeticData = {};
   const catalogCategories = {};
   const ruleResources = [];
-  const allKeys = new Set();
   const reports = [];
   let nextRuleId = 1;
 
-  for (const category of CATEGORIES) {
+  // Read and parse every source first so allow rules can cancel matching
+  // blocks even when they come from another category.
+  const parsedCategories = CATEGORIES.map((category) => {
     const sourcePath = join(sourceDir, `${category.id}.txt`);
     if (!existsSync(sourcePath)) {
       throw new Error(`Missing filter source: ${sourcePath}`);
     }
-    const text = readFileSync(sourcePath, "utf8");
-    const parsed = parseFilterList(text, category.id);
+    return { category, parsed: parseFilterList(readFileSync(sourcePath, "utf8"), category.id) };
+  });
+  const globalAllowConditions = new Set();
+  for (const { parsed } of parsedCategories) {
+    for (const rule of parsed.network) {
+      if (rule.action.type !== "block") globalAllowConditions.add(JSON.stringify(rule.condition));
+    }
+  }
+  const allKeys = new Set();
 
-    // Drop rules that duplicate a rule from an earlier category. This makes the
-    // Plus list strictly additive: anything already covered by a free list is
-    // available in the free version.
+  for (const { category, parsed } of parsedCategories) {
+    // Drop rules that duplicate a rule from an earlier category and blocks
+    // that conflict with an exact allow condition. The Plus list stays
+    // strictly additive: anything already covered by a free list stays free.
     const uniqueRules = [];
     for (const rule of parsed.network) {
-      const key = JSON.stringify([rule.priority, rule.action, rule.condition]);
+      const conditionKey = JSON.stringify(rule.condition);
+      if (rule.action.type === "block" && globalAllowConditions.has(conditionKey)) continue;
+      const key = JSON.stringify([rule.action, rule.condition]);
       if (allKeys.has(key)) continue;
       allKeys.add(key);
       uniqueRules.push(rule);

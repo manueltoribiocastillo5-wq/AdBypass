@@ -94,11 +94,6 @@
   "tut.s2Open": "Open Safari Settings",
   "tut.s2Opening": "Opening Settings…",
   "tut.s2PreviewHint": "In the app for iPhone, iPad or Mac, this button opens Safari settings directly.",
-  "tut.mockTitle": "Safari Settings",
-  "tut.mockRow1": "MuroCero",
-  "tut.mockRow1Sub": "Extensions",
-  "tut.mockRow2": "Allow on Every Website",
-  "tut.mockRow2Sub": "Access",
 
   "tut.s3Title": "Give it access to websites",
   "tut.s3Lead": "Safari won’t let an extension block anything until you grant access. Choose “Allow on Every Website” so MuroCero can work everywhere.",

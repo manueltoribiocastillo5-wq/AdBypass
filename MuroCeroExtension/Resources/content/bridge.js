@@ -89,7 +89,7 @@
   }
 
   function queueTelemetry(kind) {
-    if (kind !== "wallsRemoved" && kind !== "scrollRestored") return;
+    if (kind !== "wallsRemoved" && kind !== "scrollRestored" && kind !== "blockedAds") return;
     queuePending(kind, 1);
   }
 
@@ -155,7 +155,13 @@
 
   function applyCosmetic(selectors) {
     const list = Array.isArray(selectors) ? selectors : [];
-    const css = list.length ? `${list.join(",")}{display:none !important;}` : "";
+    // Small chunks keep one unsupported selector from invalidating every rule
+    // in the stylesheet on Safari.
+    const rules = [];
+    for (let index = 0; index < list.length; index += 200) {
+      rules.push(`${list.slice(index, index + 200).join(",")}{display:none !important;}`);
+    }
+    const css = rules.join("\n");
     if (css === appliedCss) return;
 
     const host = document.head || document.documentElement;
@@ -210,6 +216,7 @@
         countCleaned: config.countCleaned !== false,
         plusActive: config.plusActive === true,
         viewMode: config.viewMode === "mobile" || config.viewMode === "desktop" ? config.viewMode : "auto",
+        adSelectors: Array.isArray(response.cosmeticDynamic) ? response.cosmeticDynamic : [],
       },
     };
     try {

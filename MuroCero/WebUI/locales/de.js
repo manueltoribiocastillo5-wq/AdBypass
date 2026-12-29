@@ -94,11 +94,6 @@
   "tut.s2Open": "Safari-Einstellungen öffnen",
   "tut.s2Opening": "Einstellungen werden geöffnet…",
   "tut.s2PreviewHint": "In der App für iPhone, iPad oder Mac öffnet diese Schaltfläche direkt die Safari-Einstellungen.",
-  "tut.mockTitle": "Safari-Einstellungen",
-  "tut.mockRow1": "MuroCero",
-  "tut.mockRow1Sub": "Erweiterungen",
-  "tut.mockRow2": "Auf allen Websites erlauben",
-  "tut.mockRow2Sub": "Zugriff",
 
   "tut.s3Title": "Gib MuroCero Zugriff auf Websites",
   "tut.s3Lead": "Safari lässt eine Erweiterung erst blockieren, wenn du ihr Zugriff gibst. Wähle „Auf allen Websites erlauben“, damit MuroCero überall arbeiten kann.",

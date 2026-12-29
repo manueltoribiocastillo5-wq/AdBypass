@@ -94,11 +94,6 @@
   "tut.s2Open": "Abrir Ajustes de Safari",
   "tut.s2Opening": "Abriendo Ajustes…",
   "tut.s2PreviewHint": "En la app para iPhone, iPad o Mac, este botón abre Ajustes de Safari directamente.",
-  "tut.mockTitle": "Ajustes de Safari",
-  "tut.mockRow1": "MuroCero",
-  "tut.mockRow1Sub": "Extensiones",
-  "tut.mockRow2": "Permitir en todos los sitios web",
-  "tut.mockRow2Sub": "Acceso",
 
   "tut.s3Title": "Dale acceso a los sitios",
   "tut.s3Lead": "Safari no deja que una extensión bloquee nada hasta que le das permiso. Elige «Permitir en todos los sitios web» para que MuroCero trabaje en todas partes.",

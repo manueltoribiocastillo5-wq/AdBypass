@@ -142,13 +142,32 @@ test("cosmetic caps keep the first selectors in source order", () => {
   assert.equal(parsed.cosmetic.counts.available.specific, 10);
 });
 
-test("chunkRules splits lists at 50,000 rules", () => {
-  assert.equal(MAX_RULES_PER_FILE, 50_000);
-  const rules = Array.from({ length: 100_001 }, (_, index) => index);
+test("chunkRules splits lists below Safari's 50k rule limit", () => {
+  assert.equal(MAX_RULES_PER_FILE, 25_000);
+  assert.ok(MAX_RULES_PER_FILE < 50_000);
+  const rules = Array.from({ length: 60_001 }, (_, index) => index);
   const chunks = chunkRules(rules);
-  assert.deepEqual(chunks.map((chunk) => chunk.length), [50_000, 50_000, 1]);
+  assert.deepEqual(chunks.map((chunk) => chunk.length), [25_000, 25_000, 10_001]);
   assert.equal(chunks.flat().length, rules.length);
   assert.deepEqual(chunkRules([], 10), []);
+});
+
+test("parseFilterList removes conflicts and duplicate conditions", () => {
+  const text = [
+    "||ads.example^",
+    "||ads.example^$important",
+    "@@||ads.example^",
+    "||tracker.example^",
+    "||tracker.example^",
+  ].join("\n");
+  const parsed = parseFilterList(text, "ads");
+  assert.equal(parsed.network.length, 2);
+  const ads = parsed.network.find((rule) => rule.condition.urlFilter === "||ads.example^");
+  assert.equal(ads.action.type, "allow");
+  const trackerRules = parsed.network.filter((rule) => rule.condition.urlFilter === "||tracker.example^");
+  assert.equal(trackerRules.length, 1);
+  assert.ok(parsed.skipped.conflict >= 1);
+  assert.ok(parsed.skipped.duplicate >= 1);
 });
 
 test("numberRulesetChunks keeps ids unique across split files and the category prefix", () => {
@@ -184,7 +203,13 @@ test("validateRule rejects conditions WebKit does not accept", () => {
   assert.equal(validateRule({ ...base, condition: { regexFilter: "(?=lookahead)" } }), "unsupported regex construct");
 });
 
-test("default cosmetic caps stay within the documented limits", () => {
-  assert.equal(MAX_GENERIC_COSMETIC, 5_000);
-  assert.equal(MAX_SPECIFIC_COSMETIC, 14_000);
+test("default cosmetic caps cover the full useful lists", () => {
+  assert.equal(MAX_GENERIC_COSMETIC, 20_000);
+  assert.equal(MAX_SPECIFIC_COSMETIC, 40_000);
+});
+
+test("cosmetic builder rejects document-wide and raw CSS selectors", () => {
+  assert.equal(parseCosmeticLine("##body", "ads").skipped, "cosmetic-procedural");
+  assert.equal(parseCosmeticLine("##html .ad", "ads").skipped, "cosmetic-procedural");
+  assert.equal(parseCosmeticLine("##div[class=\"ad\"", "ads").skipped, "cosmetic-procedural");
 });

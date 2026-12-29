@@ -206,32 +206,95 @@ function isValidPlusCode(value) {
   return code.length > 0 && PLUS_CODE_HASHES.has(hashPlusCode(code));
 }
 
+function setCodeFeedback(tone, text) {
+  ui.codeFeedback = { tone, text };
+  const feedback = document.getElementById("code-feedback");
+  const input = document.getElementById("plus-code");
+  if (feedback) {
+    feedback.hidden = false;
+    feedback.className = `code-feedback ${tone === "ok" ? "is-ok" : "is-error"}`;
+    feedback.textContent = text;
+  }
+  if (input) {
+    input.classList.toggle("is-error", tone === "error");
+    input.setAttribute("aria-invalid", tone === "error" ? "true" : "false");
+  }
+}
+
+/** Update the open Plus sheet without a full repaint, keeping scroll and focus. */
+function refreshPlusSheetInPlace() {
+  const body = document.querySelector(".plus-body");
+  if (!body) return;
+  const banner = body.querySelector(".free-banner");
+  if (banner && !body.querySelector(".active-banner")) {
+    const active = document.createElement("div");
+    active.className = "active-banner";
+    active.innerHTML = `<span class="active-banner-ic">${icon("check", 18)}</span><div><strong>${t("plus.activeTitle")}</strong><p>${t("plus.activeText")}</p></div>`;
+    banner.insertAdjacentElement("afterend", active);
+  }
+  const codeCard = document.getElementById("plus-code-card");
+  if (codeCard) {
+    codeCard.className = "code-card code-success";
+    codeCard.innerHTML = `<span class="code-success-ic">${icon("check", 18)}</span><div><strong>${t("plus.activeTitle")}</strong><p>${t("toast.codeUnlocked")}</p></div>`;
+  }
+  const closed = document.querySelector(".plan-card-plus .plan-closed");
+  if (closed) {
+    closed.className = "plan-active";
+    closed.innerHTML = `<span class="plan-check is-plus">${icon("check", 13)}</span><span>${t("plus.activeTitle")}</span>`;
+  }
+  document.querySelectorAll(".plan-stat").forEach((card) => {
+    card.classList.add("is-plus");
+    const tile = card.querySelector(".tile");
+    if (tile) {
+      tile.className = "tile tile-gold";
+      tile.innerHTML = icon("crown", 20);
+    }
+    const value = card.querySelector(".stat-value-text");
+    if (value) value.textContent = t("stats.planPlus");
+    const hint = card.querySelector(".stat-hint");
+    if (hint) hint.textContent = t("stats.planHintPlus");
+  });
+  updateLiveDom();
+}
+
 function redeemPlusCode(rawValue) {
   if (isPlus()) {
-    ui.codeFeedback = { tone: "ok", text: t("toast.codeUnlocked") };
-    render();
+    setCodeFeedback("ok", t("toast.codeUnlocked"));
     showToast(t("toast.codeUnlocked"));
     return;
   }
   const raw = String(rawValue || "").trim();
   if (!normalisePlusCode(raw)) {
-    ui.codeFeedback = { tone: "error", text: t("toast.codeEmpty") };
-    render();
-    showToast(t("toast.codeEmpty"));
+    setCodeFeedback("error", t("toast.codeEmpty"));
+    if (document.getElementById("plus-code")) document.getElementById("plus-code").focus();
     return;
   }
   if (!isValidPlusCode(raw)) {
-    ui.codeFeedback = { tone: "error", text: t("toast.codeInvalid") };
-    render();
-    showToast(t("toast.codeInvalid"));
+    setCodeFeedback("error", t("toast.codeInvalid"));
+    if (document.getElementById("plus-code")) document.getElementById("plus-code").focus();
     return;
   }
   settings.plusUnlocked = true;
   ui.native.isPlus = true;
   ui.codeFeedback = { tone: "ok", text: t("toast.codeUnlocked") };
   saveSettings();
-  render();
+  refreshPlusSheetInPlace();
+  if (ui.native.extensionEnabled === true) updateLiveDom();
   showToast(t("toast.codeUnlocked"));
+  // Refresh the home counters in the next frame without touching the open sheet.
+  const home = document.querySelector(".page.home");
+  if (home) {
+    const planCard = home.querySelector(".plan-stat");
+    if (planCard) {
+      planCard.classList.add("is-plus");
+      const tile = planCard.querySelector(".tile");
+      if (tile) tile.className = "tile tile-gold";
+      const value = planCard.querySelector(".stat-value-text");
+      if (value) value.textContent = t("stats.planPlus");
+      const hint = planCard.querySelector(".stat-hint");
+      if (hint) hint.textContent = t("stats.planHintPlus");
+    }
+  }
 }
 
 function saveSettings(syncNative = true) {
@@ -312,8 +375,18 @@ function setupNativeBridge() {
       resolve(response && typeof response === "object" ? response : { ok: false });
     },
     onState(response) {
+      const beforePlus = isPlus();
       applyNativeState(response);
-      if (ui.sheet) render();
+      if (ui.sheet) {
+        if (isPlus() !== beforePlus) {
+          if (ui.sheet === "plus") refreshPlusSheetInPlace();
+          else render();
+        } else {
+          updateLiveDom();
+        }
+      } else {
+        updateLiveDom();
+      }
     },
   };
 }
@@ -365,11 +438,17 @@ async function loadNativeState({ initial = false, quiet = false } = {}) {
   const afterKey = liveStateKey();
   if (initial) {
     render();
+  } else if (ui.sheet) {
+    // Never repaint an open sheet on a background poll: that resets scroll,
+    // focus and animations. Only apply a real plan change in place.
+    if (isPlus() !== beforePlus) {
+      if (ui.sheet === "plus") refreshPlusSheetInPlace();
+      else render();
+    } else {
+      updateLiveDom();
+    }
   } else if (afterKey !== beforeKey) {
-    // Update counters and status in place unless a plan change or sheet needs
-    // a full repaint.
-    if (ui.sheet || isPlus() !== beforePlus) render();
-    else if (!updateLiveDom()) render();
+    if (!updateLiveDom()) render();
   }
   ui.lastLiveKey = afterKey;
 }
@@ -622,7 +701,10 @@ function syncBlockingUI() {
   document.querySelectorAll('[data-action="toggle-blocking"]').forEach((button) => {
     button.classList.toggle("is-on", allOn);
     button.setAttribute("aria-pressed", allOn ? "true" : "false");
-    button.innerHTML = quickActionMarkup("toggle-blocking");
+    button.setAttribute("aria-label", t(allOn ? "qa.powerOn" : "qa.powerOff"));
+    if (button.textContent.trim() !== t(allOn ? "qa.powerOn" : "qa.powerOff").trim()) {
+      button.innerHTML = quickActionMarkup("toggle-blocking");
+    }
   });
   document.querySelectorAll('[data-action="toggle-all-filters"]').forEach((button) => {
     const tile = button.querySelector(".tile");

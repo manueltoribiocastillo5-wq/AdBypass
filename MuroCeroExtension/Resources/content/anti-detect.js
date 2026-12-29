@@ -52,6 +52,7 @@
     countCleaned: true,
     plusActive: false,
     viewMode: "auto",
+    adSelectors: [],
     observedClassChanges: false,
     removeCount: 0,
     removeWindowStartedAt: 0,
@@ -401,6 +402,115 @@
       return false;
     }
     return false;
+  }
+
+  // Dynamic ads are removed with the observer inside this userscript. Bait
+  // nodes (empty measurement decoys) are left alone so detection stays off.
+  const hiddenAds = new WeakSet();
+  let adSelectorText = "";
+  let adSelectorChunks = [];
+  let adRemoveWindowStartedAt = 0;
+  let adRemoveCount = 0;
+
+  function setAdSelectors(list) {
+    const clean = [];
+    if (Array.isArray(list)) {
+      for (const selector of list) {
+        if (typeof selector !== "string") continue;
+        if (!selector || selector.length > 400) continue;
+        if (/[{}<>@]/.test(selector)) continue;
+        clean.push(selector);
+        if (clean.length >= 1_500) break;
+      }
+    }
+    state.adSelectors = clean;
+    adSelectorChunks = [];
+    for (let index = 0; index < clean.length; index += 200) {
+      adSelectorChunks.push(clean.slice(index, index + 200).join(","));
+    }
+    adSelectorText = clean.join(",");
+  }
+
+  function adObserverActive() {
+    return state.bypassEnabled && adSelectorText.length > 0;
+  }
+
+  function isProtectedBait(element) {
+    if (!element || !isBaitElement(element)) return false;
+    try {
+      if (element.querySelector && element.querySelector("iframe,img,video,canvas,object,embed,script,ins")) return false;
+      if (safeText(element, 20).length > 0) return false;
+      return true;
+    } catch (_error) {
+      return false;
+    }
+  }
+
+  function hideAdElement(element) {
+    if (!element || element.nodeType !== 1 || !element.isConnected) return false;
+    if (element === document.body || element === document.documentElement) return false;
+    if (hiddenAds.has(element) || isProtectedBait(element)) return false;
+    try {
+      if (element.closest && element.closest("#murocero-root")) return false;
+    } catch (_error) {
+      // Ignore selector failures on detached nodes.
+    }
+    const now = Date.now();
+    if (now - adRemoveWindowStartedAt > 10_000) {
+      adRemoveWindowStartedAt = now;
+      adRemoveCount = 0;
+    }
+    if (adRemoveCount >= 120) return false;
+    hiddenAds.add(element);
+    adRemoveCount += 1;
+    try {
+      element.style.setProperty("display", "none", "important");
+      element.style.setProperty("visibility", "hidden", "important");
+      element.setAttribute("data-murocero-ad", "hidden");
+    } catch (_error) {
+      return false;
+    }
+    postTelemetry("blockedAds");
+    return true;
+  }
+
+  function scanAdRoot(root) {
+    if (!root || root.nodeType !== 1 || !adObserverActive()) return;
+    const matchesRoot = (selector) => {
+      try {
+        return !!(root.matches && root.matches(selector));
+      } catch (_error) {
+        return false;
+      }
+    };
+    const collect = (selector) => {
+      try {
+        return root.querySelectorAll ? root.querySelectorAll(selector) : [];
+      } catch (_error) {
+        return null;
+      }
+    };
+    let nodes = null;
+    if (matchesRoot(adSelectorText)) hideAdElement(root);
+    nodes = collect(adSelectorText);
+    if (!nodes) {
+      // A selector Safari does not understand must not disable the rest.
+      nodes = [];
+      for (const chunk of adSelectorChunks) {
+        if (matchesRoot(chunk)) hideAdElement(root);
+        const found = collect(chunk);
+        if (!found) continue;
+        for (let index = 0; index < Math.min(found.length, 40); index += 1) nodes.push(found[index]);
+      }
+    }
+    if (!nodes.length) return;
+    const limit = Math.min(nodes.length, 80);
+    for (let index = 0; index < limit; index += 1) hideAdElement(nodes[index]);
+  }
+
+  function scanAllAds() {
+    if (!adObserverActive()) return;
+    scanAdRoot(document.documentElement);
   }
 
   function advancedBaitActive() {
@@ -951,8 +1061,40 @@
 
   let observer = null;
   let pendingRoots = new Set();
+  let pendingAdRoots = new Set();
   let flushTimer = null;
+  let adFlushTimer = null;
   const fullScanTimers = new Set();
+
+  function scheduleAdFlush(delay = 55) {
+    if (adFlushTimer) return;
+    adFlushTimer = native.setTimeout(flushPendingAds, delay);
+  }
+
+  function flushPendingAds() {
+    adFlushTimer = null;
+    if (!adObserverActive() || !pendingAdRoots.size) {
+      pendingAdRoots = new Set();
+      return;
+    }
+    const roots = Array.from(pendingAdRoots);
+    pendingAdRoots = new Set();
+    if (roots.length > 30) {
+      scanAllAds();
+      return;
+    }
+    for (const root of roots) {
+      if (root && root.isConnected) scanAdRoot(root);
+    }
+  }
+
+  function noteAddedAdNode(node) {
+    if (!node || node.nodeType !== 1) return;
+    const tag = node.tagName;
+    if (tag === "SCRIPT" || tag === "STYLE" || tag === "LINK" || tag === "META" || tag === "HEAD") return;
+    pendingAdRoots.add(node);
+    scheduleAdFlush();
+  }
 
   function scheduleFlush(delay = 45) {
     if (flushTimer) return;
@@ -997,21 +1139,46 @@
     if (observer || !isObservedRootReady()) return;
     const target = document.documentElement || document;
     observer = new MutationObserver((mutations) => {
-      if (!state.bypassEnabled || !state.removeModals) return;
+      const wallsActive = state.bypassEnabled && state.removeModals;
+      const adsActive = adObserverActive();
+      if (!wallsActive && !adsActive) return;
       let relevant = false;
       for (const mutation of mutations) {
         if (mutation.type === "childList") {
           for (const node of mutation.addedNodes) {
-            if (node.nodeType === 1) {
+            if (node.nodeType !== 1) continue;
+            if (wallsActive) {
               noteAddedNode(node);
               relevant = true;
             }
+            if (adsActive) noteAddedAdNode(node);
           }
         } else if (mutation.type === "attributes") {
           const targetElement = mutation.target;
-          if (targetElement && targetElement.nodeType === 1 && (isWeakWallHint(targetElement) || isStrongWallHint(targetElement))) {
+          if (!targetElement || targetElement.nodeType !== 1) continue;
+          if (wallsActive && (isWeakWallHint(targetElement) || isStrongWallHint(targetElement))) {
             pendingRoots.add(targetElement);
             relevant = true;
+          }
+          if (adsActive) {
+            try {
+              let isAd = targetElement.matches(adSelectorText);
+              if (!isAd) {
+                for (const chunk of adSelectorChunks) {
+                  try {
+                    if (targetElement.matches(chunk)) { isAd = true; break; }
+                  } catch (_error) {
+                    // Try the next chunk.
+                  }
+                }
+              }
+              if (isAd) {
+                pendingAdRoots.add(targetElement);
+                scheduleAdFlush();
+              }
+            } catch (_error) {
+              // Ignore selector errors on exotic elements.
+            }
           }
         }
       }
@@ -1049,10 +1216,13 @@
   function onReady() {
     startObserver();
     scanRoot(document.documentElement);
+    scanAllAds();
     applyViewMode(state.viewMode);
-    // Walls sometimes appear after images or async scripts finish.
+    // Walls and ads sometimes appear after images or async scripts finish.
     scheduleFullScan(900);
     scheduleFullScan(2_600);
+    native.setTimeout(scanAllAds, 700);
+    native.setTimeout(scanAllAds, 1_900);
     if (state.bypassAdvanced && state.plusActive) scheduleFullScan(4_500);
   }
 
@@ -1115,7 +1285,14 @@
     state.restoreScroll = incoming.restoreScroll !== false;
     state.countCleaned = incoming.countCleaned !== false;
     state.viewMode = incoming.viewMode === "mobile" || incoming.viewMode === "desktop" ? incoming.viewMode : "auto";
+    setAdSelectors(incoming.adSelectors);
     applyViewMode(state.viewMode);
+
+    if (adObserverActive()) {
+      startObserver();
+      pendingAdRoots.add(document.documentElement || document);
+      scheduleAdFlush(40);
+    }
 
     const isAdvanced = state.bypassAdvanced && state.plusActive;
 
