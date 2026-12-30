@@ -253,8 +253,8 @@
   "qa.restart": "Reiniciar filtros",
   "qa.restartSub": "Listas recomendadas y reglas recargadas",
 
-  "plus.soon": "Próximamente",
-  "plus.closedNote": "La compra está cerrada: todavía no hay cuenta de cobro. Mientras tanto puedes activar Plus gratis con un código de creador.",
+  "plus.soon": "Todavía no está disponible",
+  "plus.closedNote": "Plus todavía no está disponible. La app principal es completamente gratis.",
 
   "toast.filtersReloaded": "Filtros reiniciados: reglas recomendadas recargadas.",
   "toast.filtersOn": "Filtros activados.",

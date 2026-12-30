@@ -3,7 +3,7 @@
   "name": "MuroCero Otros",
   "short_name": "Otros",
   "description": "MuroCero Otros: quita avisos de cookies, ventanas emergentes y barras flotantes.",
-  "version": "2.0.2",
+  "version": "2.0.3",
   "default_locale": "es",
   "icons": {
     "16": "icons/icon-16.png",

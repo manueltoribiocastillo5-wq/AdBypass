@@ -3,7 +3,7 @@
   "name": "MuroCero Redes sociales",
   "short_name": "Redes sociales",
   "description": "MuroCero Redes sociales: oculta botones de compartir y widgets incrustados.",
-  "version": "2.0.2",
+  "version": "2.0.3",
   "default_locale": "es",
   "icons": {
     "16": "icons/icon-16.png",
