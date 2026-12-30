@@ -4,12 +4,12 @@
 
 **Bloqueador de anuncios, rastreadores y muros anti-bloqueador para iOS y macOS.**
 
-[![Versión](https://img.shields.io/badge/versi%C3%B3n-v2.0.2-10b981?style=for-the-badge)](https://github.com/manueltoribiocastillo5-wq/AdBypass/releases/tag/v2.0.2)
+[![Versión](https://img.shields.io/badge/versi%C3%B3n-v2.0.3-10b981?style=for-the-badge)](https://github.com/manueltoribiocastillo5-wq/AdBypass/releases/tag/v2.0.3)
 [![Plataformas](https://img.shields.io/badge/plataformas-iOS%20%7C%20macOS-1f2937?style=for-the-badge)](#instalación-y-uso)
 [![Licencia](https://img.shields.io/badge/licencia-MIT-3b82f6?style=for-the-badge)](LICENSE)
 [![Gratis](https://img.shields.io/badge/precio-100%25%20gratis-22c55e?style=for-the-badge)](#gratis-vs-plus)
 
-[Descargar v2.0.2](https://github.com/manueltoribiocastillo5-wq/AdBypass/releases/tag/v2.0.2) · [Categorías](#categorías-de-bloqueo) · [Limitaciones conocidas](#estado-y-limitaciones-conocidas)
+[Descargar v2.0.3](https://github.com/manueltoribiocastillo5-wq/AdBypass/releases/tag/v2.0.3) · [Categorías](#categorías-de-bloqueo) · [Limitaciones conocidas](#estado-y-limitaciones-conocidas)
 
 </div>
 
@@ -32,7 +32,7 @@ MuroCero es una app **completamente gratis** para Safari en iPhone, iPad y Mac q
 
 ```text
 ┌────────────────────────────────────────────────────────┐
-│  🛡️ MuroCero v2.0.2          [⚙️ Ajustes]  [✨ Plus]   │
+│  🛡️ MuroCero v2.0.3          [⚙️ Ajustes]  [✨ Plus]   │
 │                                                        │
 │                  (  🛡️ PROTEGIDO  )                    │
 │              Safari activo · DNS AdGuard               │
@@ -55,10 +55,10 @@ MuroCero es una app **completamente gratis** para Safari en iPhone, iPad y Mac q
 
 ## 🚀 Instalación y uso
 
-### 1. Descargar MuroCero v2.0.2
+### 1. Descargar MuroCero v2.0.3
 
-- **iPhone / iPad (iOS)**: [`MuroCero-2.0.2-ios.ipa`](https://github.com/manueltoribiocastillo5-wq/AdBypass/releases/download/v2.0.2/MuroCero-2.0.2-ios.ipa) (~3.4 MB)
-- **Mac (Apple silicon e Intel)**: [`MuroCero-2.0.2-macos.dmg`](https://github.com/manueltoribiocastillo5-wq/AdBypass/releases/download/v2.0.2/MuroCero-2.0.2-macos.dmg) (~4.8 MB)
+- **iPhone / iPad (iOS)**: [`MuroCero-2.0.3-ios.ipa`](https://github.com/manueltoribiocastillo5-wq/AdBypass/releases/download/v2.0.3/MuroCero-2.0.3-ios.ipa) (~3.4 MB)
+- **Mac (Apple silicon e Intel)**: [`MuroCero-2.0.3-macos.dmg`](https://github.com/manueltoribiocastillo5-wq/AdBypass/releases/download/v2.0.3/MuroCero-2.0.3-macos.dmg) (~4.8 MB)
 
 ### 2. Activar las extensiones en Safari
 
