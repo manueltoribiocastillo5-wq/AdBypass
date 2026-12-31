@@ -2299,3 +2299,103 @@
   margin-top: 4px;
 }
 
+
+/* MuroCero 2.0.4 — quick actions on the home screen */
+.home-quick {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.home-download-btn {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 62px;
+  padding: 14px 16px;
+  border: 1px solid rgba(100, 210, 255, 0.26);
+  border-radius: 22px;
+  background: linear-gradient(135deg, rgba(10, 132, 255, 0.28), rgba(17, 23, 31, 0.94));
+  color: #f2f7fc;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform 0.15s ease, filter 0.15s ease, background 0.15s ease;
+}
+
+.home-download-btn:hover {
+  filter: brightness(1.07);
+}
+
+.home-download-btn:active,
+.home-reset-btn:active {
+  transform: scale(0.985);
+}
+
+.home-download-btn[disabled],
+.home-reset-btn[disabled] {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.home-download-ic {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 42px;
+  height: 42px;
+  border-radius: 14px;
+  background: rgba(10, 132, 255, 0.3);
+  color: #8fd4ff;
+}
+
+.home-download-copy {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.home-download-copy strong {
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 720;
+  letter-spacing: -0.01em;
+}
+
+.home-download-copy small {
+  color: #93a2b4;
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.home-download-arrow {
+  flex: none;
+  color: #8fa4ba;
+}
+
+.home-reset-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 16px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.055);
+  color: #e7eef6;
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.home-reset-btn:hover {
+  background: rgba(255, 255, 255, 0.1);
+}

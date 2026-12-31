@@ -13,6 +13,7 @@ function renderDnsSheet() {
     ? (busy ? t("dns.deactivating") : t("dns.deactivate"))
     : (busy ? t("dns.activating") : t("dns.activate"));
   const actionIcon = managed ? "x" : busy ? "refresh" : "shieldCheck";
+  const downloadBusy = ui.dnsDownloadBusy === true;
 
   return `<div class="overlay" data-action="backdrop">
     <div class="sheet dns-sheet" role="dialog" aria-modal="true" aria-labelledby="dns-title">
@@ -30,6 +31,15 @@ function renderDnsSheet() {
             ${icon("refresh", 15)}<span>${ui.checkingDns ? t("dns.checking") : t("dns.check")}</span>
           </button>
         </div>
+
+        <section class="dns-install" aria-labelledby="dns-profile-title">
+          <h3 id="dns-profile-title">${t("dns.profileTitle")}</h3>
+          <p>${t("dns.profileLead")}</p>
+          <button class="btn btn-primary btn-block ${downloadBusy ? "is-busy" : ""}" type="button" data-action="download-dns" ${downloadBusy ? "disabled" : ""}>
+            ${icon("download", 18)}<span>${t("dns.downloadProfile")}</span>
+          </button>
+          <p class="inline-hint">${icon("info", 15)}<span>${t("dns.profileHint")}</span></p>
+        </section>
 
         <section class="dns-install" aria-labelledby="dns-install-title">
           <h3 id="dns-install-title">${t("dns.activateTitle")}</h3>

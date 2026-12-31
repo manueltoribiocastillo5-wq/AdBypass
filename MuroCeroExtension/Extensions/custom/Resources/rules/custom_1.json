@@ -115,8 +115,7 @@
       "type": "block"
     },
     "condition": {
-      "urlFilter": "||outbrain.com^",
-      "domainType": "thirdParty"
+      "urlFilter": "||googleads.g.doubleclick.net^"
     }
   },
   {
@@ -126,8 +125,10 @@
       "type": "block"
     },
     "condition": {
-      "urlFilter": "||taboola.com^",
-      "domainType": "thirdParty"
+      "urlFilter": "||googlesyndication.com^",
+      "resourceTypes": [
+        "script"
+      ]
     }
   },
   {
@@ -137,8 +138,10 @@
       "type": "block"
     },
     "condition": {
-      "urlFilter": "||content.ad^",
-      "domainType": "thirdParty"
+      "urlFilter": "||doubleclick.net^",
+      "resourceTypes": [
+        "script"
+      ]
     }
   },
   {
@@ -148,7 +151,7 @@
       "type": "block"
     },
     "condition": {
-      "urlFilter": "||mgid.com^",
+      "urlFilter": "||outbrain.com^",
       "domainType": "thirdParty"
     }
   },
@@ -159,12 +162,45 @@
       "type": "block"
     },
     "condition": {
-      "urlFilter": "||revcontent.com^",
+      "urlFilter": "||taboola.com^",
       "domainType": "thirdParty"
     }
   },
   {
     "id": 16,
+    "priority": 1,
+    "action": {
+      "type": "block"
+    },
+    "condition": {
+      "urlFilter": "||content.ad^",
+      "domainType": "thirdParty"
+    }
+  },
+  {
+    "id": 17,
+    "priority": 1,
+    "action": {
+      "type": "block"
+    },
+    "condition": {
+      "urlFilter": "||mgid.com^",
+      "domainType": "thirdParty"
+    }
+  },
+  {
+    "id": 18,
+    "priority": 1,
+    "action": {
+      "type": "block"
+    },
+    "condition": {
+      "urlFilter": "||revcontent.com^",
+      "domainType": "thirdParty"
+    }
+  },
+  {
+    "id": 19,
     "priority": 1,
     "action": {
       "type": "block"

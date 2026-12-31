@@ -506,3 +506,49 @@
 ##.adsbox-banner
 ##.sponsored-results
 ##.promoted-content
+!
+! MuroCero 2.0.4: anti-adblock walls and extra ad slots
+##[id*="adblock-wall" i]
+##[class*="adblock-wall" i]
+##[id*="adblock-modal" i]
+##[class*="adblock-modal" i]
+##[id*="adblock-overlay" i]
+##[class*="adblock-overlay" i]
+##[id*="adblock-notice" i]
+##[class*="adblock-notice" i]
+##[id*="adblock-warning" i]
+##[class*="adblock-warning" i]
+##[id*="adblock-dialog" i]
+##[class*="adblock-dialog" i]
+##[id*="anti-adblock" i]
+##[class*="anti-adblock" i]
+##[id*="antiadblock" i]
+##[class*="antiadblock" i]
+##[id*="ad-blocker" i]
+##[class*="ad-blocker" i]
+##[id*="ad_blocker" i]
+##[class*="ad_blocker" i]
+##[class*="adblocker-detected" i]
+##[data-adblock-wall]
+##[data-adblock-detected]
+##[data-anti-adblock]
+||blockadblock.com^
+||fuckadblock.com^
+||antiadblockjs.com^
+||adblockdetector.com^
+||detectadblock.com^
+||adblock-detect.com^
+||adblockdetection.com^
+/blockadblock.js$script
+/fuckadblock.js$script
+/anti-adblock.js$script
+/anti-adblock.min.js$script
+/adblock-detect.js$script
+/adblockdetect.js$script
+/detect-adblock.js$script
+/adblock-detection.js$script
+/adblock-detector.js$script
+/adblock-detector.min.js$script
+||googlesyndication.com^$script
+||doubleclick.net^$script
+||googleads.g.doubleclick.net^

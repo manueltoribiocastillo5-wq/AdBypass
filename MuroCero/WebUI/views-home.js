@@ -11,7 +11,7 @@ const EXTENSION_CATEGORIES = [
 
 function catalogData() {
   return globalThis.MUROCERO_CATALOG || {
-    version: "2.0.3",
+    version: "2.0.4",
     builtAt: "",
     categories: {},
     totals: { free: 0, plus: 0, network: 0, cosmetic: 0 },
@@ -225,9 +225,20 @@ function renderHome() {
 
     <div id="dns-card-wrap">${dnsCardMarkup(info)}</div>
 
+    <section class="home-quick" aria-label="${t("home.quickTitle")}">
+      <button class="home-download-btn ${ui.dnsDownloadBusy ? "is-busy" : ""}" id="dns-download-btn" type="button" data-action="download-dns" ${ui.dnsDownloadBusy ? "disabled" : ""}>
+        <span class="home-download-ic">${icon("download", 21)}</span>
+        <span class="home-download-copy"><strong>${t("dns.download")}</strong><small>${t("dns.downloadSub")}</small></span>
+        <span class="home-download-arrow">${icon("chevronRight", 18)}</span>
+      </button>
+      <button class="home-reset-btn ${ui.reloadingFilters ? "is-busy" : ""}" id="home-reload-filters" type="button" data-action="reload-filters" ${ui.reloadingFilters ? "disabled" : ""}>
+        ${icon("refresh", 17)}<span>${reloadLabel}</span>
+      </button>
+    </section>
+
     <footer class="home-footer">
       <p>${t("footer.line")}</p>
-      <p class="footer-small">${t("footer.small")} · v${escapeHtml(catalogData().version || "2.0.3")}</p>
+      <p class="footer-small">${t("footer.small")} · v${escapeHtml(catalogData().version || "2.0.4")}</p>
     </footer>
   </main>`;
 }

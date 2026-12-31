@@ -114,12 +114,10 @@ function renderSettingsSheet() {
   const versionRow = `<div class="row">
     <span class="tile tile-slate">${icon("info", 18)}</span>
     <div class="row-copy"><span class="row-title">${t("set.version")}</span><span class="row-sub">${formatTemplate(t("set.versionSub"), { date: escapeHtml(catalog.builtAt || "—") })}</span></div>
-    <span class="row-value">v${escapeHtml(catalog.version || "2.0.3")}</span>
+    <span class="row-value">v${escapeHtml(catalog.version || "2.0.4")}</span>
   </div>`;
 
-  const reloadLabel = ui.reloadingFilters ? t("set.reloadingFilters") : t("set.reloadFilters");
   const dataRows = [
-    actionRow("refresh", "mint", reloadLabel, t("set.reloadFiltersSub"), "reload-filters", ui.reloadingFilters ? "is-busy" : ""),
     actionRow("trash", "red", t("set.reset"), t("set.resetSub"), "reset-confirm"),
     versionRow,
   ];

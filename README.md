@@ -4,12 +4,12 @@
 
 **Bloqueador de anuncios, rastreadores y muros anti-bloqueador para iOS y macOS.**
 
-[![Versión](https://img.shields.io/badge/versi%C3%B3n-v2.0.3-10b981?style=for-the-badge)](https://github.com/manueltoribiocastillo5-wq/AdBypass/releases/tag/v2.0.3)
+[![Versión](https://img.shields.io/badge/versi%C3%B3n-v2.0.4-10b981?style=for-the-badge)](https://github.com/manueltoribiocastillo5-wq/AdBypass/releases/tag/v2.0.4)
 [![Plataformas](https://img.shields.io/badge/plataformas-iOS%20%7C%20macOS-1f2937?style=for-the-badge)](#instalación-y-uso)
 [![Licencia](https://img.shields.io/badge/licencia-MIT-3b82f6?style=for-the-badge)](LICENSE)
 [![Gratis](https://img.shields.io/badge/precio-100%25%20gratis-22c55e?style=for-the-badge)](#gratis-vs-plus)
 
-[Descargar v2.0.3](https://github.com/manueltoribiocastillo5-wq/AdBypass/releases/tag/v2.0.3) · [Categorías](#categorías-de-bloqueo) · [Limitaciones conocidas](#estado-y-limitaciones-conocidas)
+[Descargar v2.0.4](https://github.com/manueltoribiocastillo5-wq/AdBypass/releases/tag/v2.0.4) · [Categorías](#categorías-de-bloqueo) · [Limitaciones conocidas](#estado-y-limitaciones-conocidas)
 
 </div>
 
@@ -21,9 +21,9 @@ MuroCero es una app **completamente gratis** para Safari en iPhone, iPad y Mac q
 
 - **Bloqueo de red (6 extensiones independientes)**: corta anuncios, rastreadores, scripts maliciosos y widgets antes de que se descarguen.
 - **Filtrado cosmético**: limpia contenedores vacíos, banners y overlays molestos dentro de las páginas.
-- **DNS de AdGuard (sistema completo)**: configura DNS-over-HTTPS (`https://dns.adguard-dns.com/dns-query`) usando `NEDNSSettingsManager` y `MuroCeroDNSProxy` (`94.140.14.14` / `94.140.15.15`, `tls://dns.adguard-dns.com`).
-- **Bypass anti-detección (`anti-detect.js`)**: inyectado en las seis extensiones para falsificar `canRunAds`, `adsbygoogle`, `googletag`, devolver `200 OK` en `fetch`/`XMLHttpRequest` señuelo y parchear `BlockAdBlock`/`FuckAdBlock` y sus medidas.
-- **Interfaz limpia y modular**: pantallas separadas para **Inicio**, **DNS**, **Tutorial**, **Ajustes**, **Plus** y **Canjear código Plus** (`renderRedeemSheet`).
+- **DNS de AdGuard (sistema completo)**: botón **Descargar DNS** en la pantalla principal. Genera dentro de la app el perfil `.mobileconfig` de AdGuard DNS (`94.140.14.14` / `94.140.15.15`, `https://dns.adguard-dns.com/dns-query`, `tls://dns.adguard-dns.com`) y abre directo la pantalla de instalación. También se puede activar con `NEDNSSettingsManager`.
+- **Bypass anti-detección en 3 capas**: red (EasyList + reglas curadas anti-bloqueador), cosmético (selectores genéricos priorizados y CSS de muros) y userscript (`anti-detect.js`) con señuelos, `200 OK` en scripts falsos, parches de medición y retirada de muros por texto y overlay.
+- **Interfaz limpia y modular**: pantalla principal con **Descargar DNS** y **Reiniciar filtros** siempre a mano, más **DNS**, **Tutorial**, **Ajustes**, **Plus** y **Canjear código Plus** (`renderRedeemSheet`).
 - **Plus opcional**: la app principal es 100 % gratuita; Plus solo añade reglas extra opcionales.
 
 ---
@@ -32,7 +32,7 @@ MuroCero es una app **completamente gratis** para Safari en iPhone, iPad y Mac q
 
 ```text
 ┌────────────────────────────────────────────────────────┐
-│  🛡️ MuroCero v2.0.3          [⚙️ Ajustes]  [✨ Plus]   │
+│  🛡️ MuroCero v2.0.4          [⚙️ Ajustes]  [✨ Plus]   │
 │                                                        │
 │                  (  🛡️ PROTEGIDO  )                    │
 │              Safari activo · DNS AdGuard               │
@@ -44,6 +44,7 @@ MuroCero es una app **completamente gratis** para Safari en iPhone, iPad y Mac q
 │  └──────────────┘ └──────────────┘ └──────────────┘    │
 │                                                        │
 │  [ 🌐 DNS de AdGuard ]        [ 📖 Tutorial guiado ]   │
+│  [ ⬇️ Descargar DNS ]        [ 🔄 Reiniciar filtros ] │
 └────────────────────────────────────────────────────────┘
 ```
 
@@ -55,10 +56,11 @@ MuroCero es una app **completamente gratis** para Safari en iPhone, iPad y Mac q
 
 ## 🚀 Instalación y uso
 
-### 1. Descargar MuroCero v2.0.3
+### 1. Descargar MuroCero v2.0.4
 
-- **iPhone / iPad (iOS)**: [`MuroCero-2.0.3-ios.ipa`](https://github.com/manueltoribiocastillo5-wq/AdBypass/releases/download/v2.0.3/MuroCero-2.0.3-ios.ipa) (~3.4 MB)
-- **Mac (Apple silicon e Intel)**: [`MuroCero-2.0.3-macos.dmg`](https://github.com/manueltoribiocastillo5-wq/AdBypass/releases/download/v2.0.3/MuroCero-2.0.3-macos.dmg) (~4.8 MB)
+- **iPhone / iPad (iOS)**: [`MuroCero-2.0.4-ios.ipa`](https://github.com/manueltoribiocastillo5-wq/AdBypass/releases/download/v2.0.4/MuroCero-2.0.4-ios.ipa) (~3.4 MB)
+- **Mac (Apple silicon e Intel)**: [`MuroCero-2.0.4-macos.dmg`](https://github.com/manueltoribiocastillo5-wq/AdBypass/releases/download/v2.0.4/MuroCero-2.0.4-macos.dmg) (~4.8 MB)
+- **Perfil DNS de AdGuard**: [`MuroCero-2.0.4-dns.mobileconfig`](https://github.com/manueltoribiocastillo5-wq/AdBypass/releases/download/v2.0.4/MuroCero-2.0.4-dns.mobileconfig) (también se genera dentro de la app)
 
 ### 2. Activar las extensiones en Safari
 
@@ -66,10 +68,12 @@ MuroCero es una app **completamente gratis** para Safari en iPhone, iPad y Mac q
 2. Ve a **Ajustes → Safari → Extensiones** (en Mac: **Safari → Ajustes → Extensiones**).
 3. Activa las seis extensiones de **MuroCero** y permite el acceso en todos los sitios web.
 
-### 3. Activar AdGuard DNS (2 pasos en iOS)
+### 3. Descargar DNS de AdGuard (integrado)
 
-1. Dentro de MuroCero, abre la tarjeta **DNS de AdGuard** y pulsa **Activar DNS con AdGuard** para guardar la configuración DoH mediante `NEDNSSettingsManager`.
-2. Ve a **Ajustes → General → VPN y gestión de dispositivos → DNS** y selecciona **MuroCero**.
+1. En la pantalla principal de MuroCero pulsa **Descargar DNS**. La app genera el perfil `.mobileconfig` con AdGuard DNS (`94.140.14.14`, `94.140.15.15`, `https://dns.adguard-dns.com/dns-query`, `tls://dns.adguard-dns.com`) sin descargar nada de internet y abre la pantalla de instalación del perfil.
+2. Confirma la descarga y toca **Instalar** en Ajustes.
+
+También se puede usar la configuración gestionada con `NEDNSSettingsManager` desde la tarjeta **DNS de AdGuard**: se guarda y se activa en **Ajustes → General → VPN y gestión de dispositivos → DNS**.
 
 Al volver a la app, el estado se comprueba automáticamente y cambia a **DNS activado**.
 
@@ -105,7 +109,7 @@ Al volver a la app, el estado se comprueba automáticamente y cambia a **DNS act
 
 ## ⚠️ Estado y limitaciones conocidas
 
-- **Activación manual del DNS en iOS**: por restricciones de seguridad de Apple, ninguna app puede activar el DNS del sistema silenciosamente con un solo toque. MuroCero guarda la configuración con `NEDNSSettingsManager` y el usuario solo debe seleccionarla en **Ajustes → General → VPN y gestión de dispositivos → DNS**.
+- **Confirmación del sistema para el DNS**: Apple exige que el usuario confirme la instalación del perfil `.mobileconfig` o la configuración de `NEDNSSettingsManager` en Ajustes. MuroCero genera el perfil en el dispositivo y abre la pantalla de instalación directamente.
 - **Detección de estado real**: la app consulta el estado de `NEDNSSettingsManager` y, si está apagado, ejecuta una sonda de resolución para detectar si AdGuard DNS está activo por perfil externo.
 
 ---
@@ -113,7 +117,8 @@ Al volver a la app, el estado se comprueba automáticamente y cambia a **DNS act
 ## 🛠️ Desarrollo y pruebas
 
 ```bash
-node --test tools/project.test.mjs
+node --test tools/build-rules.test.mjs tools/project.test.mjs
+node tools/make-mobileconfig.mjs out/MuroCero-2.0.4-dns.mobileconfig 2.0.4
 ```
 
 ---

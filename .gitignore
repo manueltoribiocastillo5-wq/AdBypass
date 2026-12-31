@@ -17,3 +17,6 @@ npm-debug.log*
 
 # Local preview files
 MuroCero/WebUI/__*
+
+# Generated installers and profiles
+out/

@@ -135,6 +135,28 @@
     "AdBlockDetectedFlag",
     "detectAdBlock",
     "adblockDetectedResult",
+    "adblockInstalled",
+    "adBlockInstalled",
+    "adblockerActive",
+    "adBlockerActive",
+    "adblockerDetected",
+    "adblockerInstalled",
+    "adBlockingEnabled",
+    "adblockingEnabled",
+    "isAdblockerActive",
+    "isAdblockerDetected",
+    "isAdblockDetected",
+    "isAdBlocking",
+    "hasAdblocker",
+    "hasAdBlocker",
+    "uBlockDetected",
+    "ublockDetected",
+    "uBlockActive",
+    "ublockActive",
+    "adsBlocked",
+    "adsBlockedCount",
+    "adBlocked",
+    "adblockDetectedCount",
   ];
 
   const DECOY_TRUE = [
@@ -145,6 +167,7 @@
     "areAdsAllowed",
     "showAds",
     "canDisplayAds",
+    "canLoadAds",
     "adBlockNotDetected",
     "adsNotBlocked",
     "adsLoaded",
@@ -423,7 +446,7 @@
   // Fake ad/detector scripts answer 200 with an empty body. Real ad hosts stay
   // blocked by the network rules.
   const FAKE_SCRIPT_RE =
-    /(adsbygoogle(\.min)?\.js|pagead2\.googlesyndication\.com\/pagead\/js|securepubads\.g\.doubleclick\.net\/tag\/js\/gpt|googletagservices\.com\/tag\/js\/gpt(\.js)?|googletagmanager\.com\/(gtm|gtag\/js|gtag\/destination)|googletag(\.min)?\.js|blockadblock|fuckadblock|block-?ad-?block|fuck-?ad-?block|adblock-?detector|anti-?ad-?block(er)?|detectadblock|adblockdetect|adblock-?detect|ad-?block-?detect\.js)/i;
+    /(adsbygoogle(\.min)?\.js|pagead2\.googlesyndication\.com\/pagead\/js|securepubads\.g\.doubleclick\.net\/tag\/js\/gpt|googletagservices\.com\/tag\/js\/gpt(\.js)?|googletagmanager\.com\/(gtm|gtag\/js|gtag\/destination)|googletag(\.min)?\.js|blockadblock|fuckadblock|block-?ad-?block|fuck-?ad-?block|adblock-?detector|anti-?ad-?block(?:er|js)?|detect-?ad-?block|adblock-?detect|ad-?block-?detect|adblock(?:er)?-?(?:detect|detection|notice)\.js|(?:^|\/)(?:ads?|advert(?:isement)?|adsbygoogle|ads-loader|ad-loader|ads-test|ad-test|detect-adblock|adblock-detect|adblockdetect|anti-adblock|antiadblock|blockadblock|fuckadblock)\.js(?:\?|$))/i;
 
   function isFakeScriptUrl(url) {
     return FAKE_SCRIPT_RE.test(String(url || ""));
@@ -823,6 +846,16 @@
     // Generic whitelist and support requests in any language
     "\\b(whitelist|allow-?list)\\b[^.!?\\n]{0,50}\\b(this (site|website|domain)|este sitio|nuestro sitio)\\b",
     "\\b(anuncios?|publicidad|ads?)\\b[^.!?\\n]{0,40}\\b(est[aá]n? bloquead[oa]s?|han sido bloqueados)\\b",
+    "\\b(you(?:'ve| have)? got|we(?:'ve| have)? (?:detected|noticed)|it (?:looks|seems) like)\\b[^.!?\\n]{0,60}\\b(ad ?block(?:er|ing)?|blocker|uBlock|content blocker)\\b",
+    "\\b(ad ?block(?:er|ing)?|adblocker|ublock)\\b[^.!?\\n]{0,40}\\b(found|detected|spotted|in use|is on|seems to be|enabled)\\b",
+    "\\b(desactiv\\w*|quita|quitar|elimina|apaga|deshabilita)\\b[^.!?\\n]{0,60}\\b(adblock|ad ?block|ublock|bloqueador(?:es)? de (?:anuncios|publicidad))\\b",
+    "\\b(has bloqueado|est[aá]s bloqueando|bloqueaste)\\b[^.!?\\n]{0,40}\\b(anuncios|publicidad|los ads)\\b",
+    "\\b(bloqueador(?:es)? de (?:anuncios|publicidad)|ad ?block(?:er|ing)?)\\b[^.!?\\n]{0,40}\\b(no (?:est[aá]|es) permitido|prohibido|detectado|bloquea el acceso)\\b",
+    "\\b(detectiv\\w*|hemos detectado|detectamos|usas)\\b[^.!?\\n]{0,50}\\b(bloqueador|adblock|extensi[oó]n para bloquear)\\b",
+    "\\b(we (?:can't|cannot) (?:show|display|load)|unable to (?:show|display|load))\\b[^.!?\\n]{0,50}\\b(ads?|advertisements?|content)\\b[^.!?\\n]{0,50}\\b(ad ?block|blocker)\\b",
+    "\\b(wir haben|es wurde)\\b[^.!?\\n]{0,50}\\b(werbeblocker|adblocker)\\b[^.!?\\n]{0,40}\\b(erkannt|entdeckt|gefunden)\\b",
+    "\\b(nous avons d[eé]tect[eé]|vous utilisez)\\b[^.!?\\n]{0,50}\\b(bloqueur|adblock|ad ?blocker|extension)\\b",
+    "\\b(adblock|ad ?block(?:er|ing)?|ublock)\\b[^.!?\\n]{0,40}\\b(not allowed|prohibited|blocked access)\\b",
   ];
   const WALL_TEXT_RE = new RegExp(WALL_TEXT_SOURCES.join("|"), "i");
 
@@ -852,12 +885,30 @@
     '[class*="detect-adblock" i]',
     '[id*="detectadblock" i]',
     '[class*="detectadblock" i]',
+    '[id*="adblocking" i]',
+    '[class*="adblocking" i]',
+    '[id*="ad-blocker" i]',
+    '[class*="ad-blocker" i]',
+    '[id*="ad_blocker" i]',
+    '[class*="ad_blocker" i]',
+    '[id*="antiadblock" i]',
+    '[class*="antiadblock" i]',
+    '[id*="adblock-notice" i]',
+    '[class*="adblock-notice" i]',
+    '[id*="adblock-warning" i]',
+    '[class*="adblock-warning" i]',
+    '[id*="adblock-dialog" i]',
+    '[class*="adblock-dialog" i]',
+    '[id*="adblock-banner" i]',
+    '[class*="adblock-banner" i]',
     "[data-adblock]",
     "[data-adblock-detected]",
+    "[data-adblock-modal]",
+    "[data-anti-adblock]",
   ].join(",");
 
   const STRONG_WALL_RE =
-    /(anti-?adblock|adblock[-_ ]?(wall|modal|overlay|popup|detected|detector|notice|message|lock|screen)|adb[-_ ]?detected|block[-_ ]?adblock|adblocker[-_ ]?(wall|modal|overlay|popup|detected)|adblock[-_ ]?blocker[-_ ]?(modal|overlay|wall|detected))/i;
+    /(anti-?adblock|adblock[-_ ]?(wall|modal|overlay|popup|detected|detector|notice|message|lock|screen|warning|dialog|banner|prompt|layer)|adblocking[-_ ]?(detected|notice|modal|overlay|wall|message)|adb[-_ ]?detected|block[-_ ]?adblock|adblocker[-_ ]?(wall|modal|overlay|popup|detected|notice|message|dialog|banner|lock|screen)|adblock[-_ ]?blocker[-_ ]?(modal|overlay|wall|detected)|detected[-_ ]?adblock)/i;
 
   const OVERLAY_SELECTOR = [
     '[role="dialog"]',
@@ -1184,6 +1235,36 @@
     cleanupBackdrops();
   }
 
+  // Generic overlay scan: walls often use random class names, so a fixed or
+  // high-z overlay whose text asks to disable the ad blocker is removed even
+  // when its id/class carries no known anti-adblock keyword.
+  function scanGenericWalls() {
+    if (!state.bypassEnabled || !state.removeModals) return;
+    let candidates;
+    try {
+      candidates = document.querySelectorAll("div,section,aside,article");
+    } catch (_error) {
+      return;
+    }
+    const limit = Math.min(candidates.length, 600);
+    let removed = 0;
+    for (let index = 0; index < limit && removed < 2; index += 1) {
+      const element = candidates[index];
+      if (!element || !element.isConnected) continue;
+      if (element === document.body || element === document.documentElement) continue;
+      if (element.closest && element.closest("#murocero-root")) continue;
+      if (!isOverlayLike(element)) continue;
+      let text = "";
+      try {
+        text = (element.textContent || "").replace(/\s+/g, " ").trim();
+      } catch (_error) {
+        continue;
+      }
+      if (!text || text.length > 1400) continue;
+      if (WALL_TEXT_RE.test(text) && removeWall(element)) removed += 1;
+    }
+  }
+
   function scanRoot(root) {
     if (!root || root.nodeType !== 1 || !state.bypassEnabled || !state.removeModals) return;
     try {
@@ -1362,6 +1443,7 @@
       fullScanTimers.delete(timer);
       if (state.bypassEnabled && state.removeModals) {
         scanRoot(document.documentElement);
+        scanGenericWalls();
         cleanupBackdrops();
       }
     }, delay);
@@ -1376,9 +1458,12 @@
     // Walls and ads sometimes appear after images or async scripts finish.
     scheduleFullScan(900);
     scheduleFullScan(2_600);
+    scanGenericWalls();
     native.setTimeout(scanAllAds, 700);
     native.setTimeout(scanAllAds, 1_900);
-    if (state.bypassAdvanced && state.plusActive) scheduleFullScan(4_500);
+    scheduleFullScan(4_800);
+    scheduleFullScan(8_500);
+    if (state.bypassAdvanced && state.plusActive) scheduleFullScan(12_000);
   }
 
   if (document.readyState === "loading") {
@@ -1388,6 +1473,12 @@
   }
   window.addEventListener("load", () => {
     if (state.bypassEnabled && state.removeModals) scheduleFullScan(350);
+  });
+  window.addEventListener("pageshow", () => {
+    if (state.bypassEnabled && state.removeModals) scheduleFullScan(400);
+  });
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible" && state.bypassEnabled && state.removeModals) scheduleFullScan(300);
   });
 
   // Start as early as possible so parser-inserted walls are seen immediately.

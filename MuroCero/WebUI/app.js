@@ -90,6 +90,10 @@ const ui = {
   platformTouched: false,
   openingSettings: false,
   dnsBusy: false,
+  dnsDownloadBusy: false,
+  savingSettings: 0,
+  settingsSyncPending: false,
+  settingsRetryAt: 0,
   checkingDns: false,
   reloadingFilters: false,
   restoring: false,
@@ -120,7 +124,7 @@ const Native = {
   available: false,
   sequence: 0,
   pending: new Map(),
-  call(action, payload = {}) {
+  call(action, payload = {}, timeoutMs = 8000) {
     if (!this.available || !window.webkit?.messageHandlers?.murocero) {
       return Promise.resolve({ ok: false, unavailable: true });
     }
@@ -129,7 +133,7 @@ const Native = {
       // Never leave a button stuck if the native side does not answer.
       const timer = setTimeout(() => {
         if (this.pending.delete(id)) resolve({ ok: false, timeout: true });
-      }, 8000);
+      }, timeoutMs);
       this.pending.set(id, (response) => {
         clearTimeout(timer);
         resolve(response);
@@ -311,7 +315,23 @@ function saveSettings(syncNative = true) {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
   } catch (_error) {}
   if (syncNative && Native.available) {
-    void Native.call("saveSettings", { settings });
+    ui.savingSettings += 1;
+    const payload = JSON.parse(JSON.stringify(settings));
+    Native.call("saveSettings", { settings: payload })
+      .then((response) => {
+        ui.savingSettings = Math.max(0, ui.savingSettings - 1);
+        if (!response || response.ok === false) {
+          ui.settingsSyncPending = true;
+          ui.settingsRetryAt = Date.now() + 15000;
+        } else {
+          ui.settingsSyncPending = false;
+        }
+      })
+      .catch(() => {
+        ui.savingSettings = Math.max(0, ui.savingSettings - 1);
+        ui.settingsSyncPending = true;
+        ui.settingsRetryAt = Date.now() + 15000;
+      });
   }
 }
 
@@ -448,10 +468,16 @@ async function loadNativeState({ initial = false, quiet = false } = {}) {
     return;
   }
   applyNativeState(response);
-  if (response.settings && settingsDirtyAt <= requestedAt) {
+  // Never let a stale native reply overwrite a change that is still being
+  // saved: toggles used to flip back when a poll answered in the middle.
+  if (response.settings && ui.savingSettings === 0 && settingsDirtyAt <= requestedAt) {
     const beforePlus = settings.plusUnlocked === true;
     mergeNativeSettings(response.settings);
     if (settings.plusUnlocked === true && !beforePlus) saveSettings();
+  }
+  if (ui.settingsSyncPending && ui.savingSettings === 0 && Date.now() >= ui.settingsRetryAt) {
+    ui.settingsRetryAt = Date.now() + 15000;
+    saveSettings();
   }
   // Native settings can carry the language when the web store was empty.
   if (ui.sheet === "language" && settings.language) ui.sheet = null;
@@ -609,7 +635,8 @@ async function restorePurchases() {
   render();
   let response = { ok: false };
   try {
-    response = await Native.call("restorePurchases");
+    // App Store sync can take longer than a normal native call.
+    response = await Native.call("restorePurchases", {}, 120000);
   } catch (_error) {
     response = { ok: false };
   }
@@ -683,6 +710,51 @@ async function setManagedDns(enable) {
     if (ui.sheet === "dns") render();
     else updateLiveDom();
     showToast(t(enable ? "toast.dnsEnableError" : "toast.dnsDisableError"));
+  }
+}
+
+// AdGuard DNS profile generated in-app. The Swift side renders the same file
+// and opens the system installation screen; this copy is for the web preview.
+function buildDnsProfileXml() {
+  const profileUuid = "B1E4D7A2-6C3F-4A58-9D21-0C7F5A2B8E11";
+  const payloadUuid = "5F9C2A74-1D8B-4E63-B0A4-7E2C6D9F1A33";
+  const version = catalogData().version || "2.0.4";
+  const description = "MuroCero DNS: AdGuard DNS (DoH https://dns.adguard-dns.com/dns-query, DoT tls://dns.adguard-dns.com, IPv4 94.140.14.14 / 94.140.15.15)";
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n<plist version="1.0">\n<dict>\n\t<key>PayloadContent</key>\n\t<array>\n\t\t<dict>\n\t\t\t<key>DNSSettings</key>\n\t\t\t<dict>\n\t\t\t\t<key>DNSProtocol</key>\n\t\t\t\t<string>HTTPS</string>\n\t\t\t\t<key>ServerURL</key>\n\t\t\t\t<string>https://dns.adguard-dns.com/dns-query</string>\n\t\t\t\t<key>ServerAddresses</key>\n\t\t\t\t<array>\n\t\t\t\t\t<string>94.140.14.14</string>\n\t\t\t\t\t<string>94.140.15.15</string>\n\t\t\t\t</array>\n\t\t\t</dict>\n\t\t\t<key>PayloadDescription</key>\n\t\t\t<string>AdGuard DNS over HTTPS for the whole device.</string>\n\t\t\t<key>PayloadDisplayName</key>\n\t\t\t<string>AdGuard DNS (dns.adguard-dns.com)</string>\n\t\t\t<key>PayloadIdentifier</key>\n\t\t\t<string>com.murocero.app.dns.adguard.settings</string>\n\t\t\t<key>PayloadType</key>\n\t\t\t<string>com.apple.dnsSettings.managed</string>\n\t\t\t<key>PayloadUUID</key>\n\t\t\t<string>${payloadUuid}</string>\n\t\t\t<key>PayloadVersion</key>\n\t\t\t<integer>1</integer>\n\t\t\t<key>ProhibitDisablement</key>\n\t\t\t<false/>\n\t\t</dict>\n\t</array>\n\t<key>PayloadDescription</key>\n\t<string>${description}</string>\n\t<key>PayloadDisplayName</key>\n\t<string>MuroCero DNS (AdGuard DNS)</string>\n\t<key>PayloadIdentifier</key>\n\t<string>com.murocero.app.dns.adguard</string>\n\t<key>PayloadOrganization</key>\n\t<string>MuroCero ${escapeHtml(version)}</string>\n\t<key>PayloadRemovalDisallowed</key>\n\t<false/>\n\t<key>PayloadType</key>\n\t<string>Configuration</string>\n\t<key>PayloadUUID</key>\n\t<string>${profileUuid}</string>\n\t<key>PayloadVersion</key>\n\t<integer>1</integer>\n</dict>\n</plist>\n`;
+}
+
+async function downloadDnsProfile() {
+  if (ui.dnsDownloadBusy) return;
+  if (Native.available) {
+    ui.dnsDownloadBusy = true;
+    render();
+    let response = { ok: false };
+    try {
+      response = await Native.call("openDnsProfile", {}, 20000);
+    } catch (_error) {
+      response = { ok: false };
+    }
+    ui.dnsDownloadBusy = false;
+    render();
+    if (response && response.ok) showToast(t("toast.dnsProfileOpened"));
+    else showToast(t("toast.dnsProfileError"));
+    return;
+  }
+  // Browser preview: generate the profile and save it as a file.
+  try {
+    const xml = buildDnsProfileXml();
+    const blob = new Blob([xml], { type: "application/x-apple-aspen-config" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "MuroCero-DNS.mobileconfig";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+    showToast(t("toast.dnsProfileDownloaded"));
+  } catch (_error) {
+    showToast(t("toast.dnsProfileError"));
   }
 }
 
@@ -762,6 +834,18 @@ function updateLiveDom() {
     const label = t(info.filtersOn ? "home.quickOn" : "home.quickOff");
     const html = `${icon("power", 17)}<span>${label}</span>`;
     if (quick.innerHTML !== html) quick.innerHTML = html;
+  }
+  const reloadLabel = ui.reloadingFilters ? t("set.reloadingFilters") : t("set.reloadFilters");
+  document.querySelectorAll('[data-action="reload-filters"]').forEach((button) => {
+    button.disabled = ui.reloadingFilters === true;
+    button.classList.toggle("is-busy", ui.reloadingFilters === true);
+    const span = button.querySelector("span");
+    if (span && span.textContent !== reloadLabel) span.textContent = reloadLabel;
+  });
+  const downloadButton = document.getElementById("dns-download-btn");
+  if (downloadButton) {
+    downloadButton.disabled = ui.dnsDownloadBusy === true;
+    downloadButton.classList.toggle("is-busy", ui.dnsDownloadBusy === true);
   }
   document.querySelectorAll(".blk-trio-item").forEach((item, index) => {
     if (index === 0) item.classList.toggle("is-on", info.filtersOn);
@@ -927,6 +1011,9 @@ function handleAction(action, element) {
     case "open-dns":
       ui.sheet = "dns";
       render();
+      break;
+    case "download-dns":
+      void downloadDnsProfile();
       break;
     case "enable-dns":
       void setManagedDns(true);

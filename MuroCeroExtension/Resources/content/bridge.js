@@ -26,10 +26,30 @@
     '[class*="adblock-overlay" i]',
     '[id*="anti-adblock" i]',
     '[class*="anti-adblock" i]',
+    '[id*="antiadblock" i]',
+    '[class*="antiadblock" i]',
+    '[id*="ad-blocker" i]',
+    '[class*="ad-blocker" i]',
+    '[id*="ad_blocker" i]',
+    '[class*="ad_blocker" i]',
+    '[id*="adblocking" i]',
+    '[class*="adblocking" i]',
+    '[id*="adblock-detect" i]',
+    '[class*="adblock-detect" i]',
+    '[id*="adblock-notice" i]',
+    '[class*="adblock-notice" i]',
+    '[id*="adblock-warning" i]',
+    '[class*="adblock-warning" i]',
+    '[id*="adblock-dialog" i]',
+    '[class*="adblock-dialog" i]',
     '[id*="adb-modal" i]',
     '[class*="adb-modal" i]',
     '[class*="adblocker-modal" i]',
     '[id*="adblocker-modal" i]',
+    '[class*="adblocker-detected" i]',
+    '[id*="adblocker-detected" i]',
+    "[data-adblock-wall]",
+    "[data-adblock-detected]",
   ];
   const CATEGORY_TELEMETRY = {
     ads: "blockedAds",
@@ -112,7 +132,13 @@
         style.setAttribute(WALL_STYLE_ATTR, "wall");
         host.appendChild(style);
       }
-      const css = `${WALL_SELECTORS.join(",")}{display:none !important;visibility:hidden !important;pointer-events:none !important;}`;
+      // Split into small groups so one selector Safari does not understand
+      // cannot drop every anti-adblock cosmetic rule.
+      const chunks = [];
+      for (let index = 0; index < WALL_SELECTORS.length; index += 16) {
+        chunks.push(`${WALL_SELECTORS.slice(index, index + 16).join(",")}{display:none !important;visibility:hidden !important;pointer-events:none !important;}`);
+      }
+      const css = chunks.join("\n");
       if (style.textContent !== css) style.textContent = css;
     } catch (_error) {
       // Non-fatal: the userscript still removes the wall.

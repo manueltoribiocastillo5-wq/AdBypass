@@ -15,6 +15,57 @@
 ||pagead2.googlesyndication.com/pagead/js/adsbygoogle.js$script
 ||googlesyndication.com/pagead/js/adsbygoogle.js$script
 ||securepubads.g.doubleclick.net/tag/js/gpt.js$script
+||googleads.g.doubleclick.net^
+||googlesyndication.com^$script
+||doubleclick.net^$script
+||adservice.google.com^
+||amazon-adsystem.com^
+||adnxs.com^
+||pubmatic.com^
+||rubiconproject.com^
+||openx.net^
+||casalemedia.com^
+||criteo.com^
+||criteo.net^
+||taboola.com^
+||outbrain.com^
+/blockadblock.js$script
+/fuckadblock.js$script
+/anti-adblock.js$script
+/anti-adblock.min.js$script
+/adblock-detect.js$script
+/adblockdetect.js$script
+/detect-adblock.js$script
+/adblock-detection.js$script
+/adblock-detector.js$script
+/adblock-detector.min.js$script
+!
+! Anti-adblock wall boxes (generic cosmetic layer)
+##[id*="adblock-wall" i]
+##[class*="adblock-wall" i]
+##[id*="adblock-modal" i]
+##[class*="adblock-modal" i]
+##[id*="adblock-overlay" i]
+##[class*="adblock-overlay" i]
+##[id*="adblock-notice" i]
+##[class*="adblock-notice" i]
+##[id*="adblock-warning" i]
+##[class*="adblock-warning" i]
+##[id*="adblock-dialog" i]
+##[class*="adblock-dialog" i]
+##[id*="anti-adblock" i]
+##[class*="anti-adblock" i]
+##[id*="antiadblock" i]
+##[class*="antiadblock" i]
+##[id*="ad-blocker" i]
+##[class*="ad-blocker" i]
+##[id*="ad_blocker" i]
+##[class*="ad_blocker" i]
+##[id*="adblocker-detected" i]
+##[class*="adblocker-detected" i]
+##[data-adblock-wall]
+##[data-adblock-detected]
+##[data-anti-adblock]
 !
 ! Sponsored content and native ad leftovers
 ||outbrain.com^$third-party

@@ -52,6 +52,7 @@ final class NativeBridge: NSObject, ObservableObject, WKScriptMessageHandler {
     private var dnsManaged = false
     private var dnsCheckedAt = Date.distantPast
     private var dnsProbeRunning = false
+    private var profileServer: MuroCeroProfileServer?
 
     func connect(webView: WKWebView) {
         self.webView = webView
@@ -98,6 +99,8 @@ final class NativeBridge: NSObject, ObservableObject, WKScriptMessageHandler {
             enableDns(id: id)
         case "disableDns":
             disableDns(id: id)
+        case "openDnsProfile":
+            openDnsProfile(id: id)
         case "purchasePlus":
             purchasePlus(id: id)
         case "restorePurchases":
@@ -230,6 +233,66 @@ final class NativeBridge: NSObject, ObservableObject, WKScriptMessageHandler {
             }
         }
     }
+
+    /// Generate the AdGuard DNS `.mobileconfig` in-app and open the system
+    /// profile installation screen. Nothing is downloaded from the network.
+    private func openDnsProfile(id: String) {
+        let data = MuroCeroDNS.mobileConfigData()
+        #if os(macOS)
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("MuroCero-DNS.mobileconfig")
+        do {
+            try data.write(to: url, options: .atomic)
+        } catch {
+            respond(id: id, ok: false, error: "profile-write-failed")
+            return
+        }
+        if NSWorkspace.shared.open(url) {
+            respond(id: id, ok: true, payload: ["profileOpened": true])
+        } else {
+            respond(id: id, ok: false, error: "profile-open-failed")
+        }
+        #else
+        profileServer?.stop()
+        let server = MuroCeroProfileServer(payload: data)
+        profileServer = server
+        server.start { [weak self] result in
+            Task { @MainActor in
+                guard let self else { return }
+                switch result {
+                case .success(let url):
+                    self.presentProfileInSafari(url)
+                    self.respond(id: id, ok: true, payload: ["profileOpened": true])
+                    // Keep the loopback server alive while the install screen is open.
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 180) { [weak self] in
+                        Task { @MainActor in
+                            self?.profileServer?.stop()
+                            self?.profileServer = nil
+                        }
+                    }
+                case .failure:
+                    server.stop()
+                    self.profileServer = nil
+                    self.respond(id: id, ok: false, error: "profile-open-failed")
+                }
+            }
+        }
+        #endif
+    }
+
+    #if os(iOS)
+    /// Safari shows the native "profile downloaded" prompt for the loopback
+    /// `.mobileconfig` URL and then opens Settings' install screen.
+    private func presentProfileInSafari(_ url: URL) {
+        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+        guard let window = scenes.flatMap(\.windows).first(where: { $0.isKeyWindow }) ?? scenes.flatMap(\.windows).first,
+              var top = window.rootViewController else { return }
+        while let presented = top.presentedViewController {
+            top = presented
+        }
+        let controller = SFSafariViewController(url: url)
+        top.present(controller, animated: true)
+    }
+    #endif
 
     #if os(iOS)
     /// On iOS versions before 26.2 there is no public deep link to Safari's

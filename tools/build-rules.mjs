@@ -27,7 +27,7 @@ export const MAX_REGEX_FILTER_LENGTH = 2_000;
 // keeps a high-value subset in source order. Network blocking is not capped.
 export const MAX_GENERIC_COSMETIC = 20_000;
 export const MAX_SPECIFIC_COSMETIC = 40_000;
-export const VERSION = "2.0.3";
+export const VERSION = "2.0.4";
 
 /**
  * Six independent Safari extensions, each with its own filter list, rulesets
@@ -290,6 +290,7 @@ function genericSelectorScore(selector) {
   let score = 0;
   if (/adsbygoogle|googlesyndication|doubleclick|google_ads_iframe|div-gpt-ad|gpt-ad/i.test(selector)) score += 120;
   if (/taboola|outbrain|zergnet|mgid|revcontent|trc_related|sponsored/i.test(selector)) score += 80;
+  if (/adblock|antiadblock|anti-adblock|ad-blocker|ad_blocker|adb-detected|adblocker/i.test(selector)) score += 110;
   if (/\.(?:ad|ads|advert|advertisement|ad-banner|ad-container|ad-wrapper|ad-slot|ad-unit|promo|adsbox)(?=$|[\s.#:[,>+~])/i.test(selector)) score += 75;
   if (/^#(?:ad|ads|advert|advertisement)(?:[-_]|$)/i.test(selector)) score += 60;
   if (/\[(?:id|class)[*^$~|]?=.*(?:ad|sponsor|banner)/i.test(selector)) score += 45;
