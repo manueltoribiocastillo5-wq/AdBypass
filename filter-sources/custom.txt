@@ -148,3 +148,43 @@ lavanguardia.com##[class*="adblock"]
 ##[id*="onetrust-banner-sdk" i]
 ##[class*="didomi-popup" i]
 ##[id*="didomi-popup" i]
+!
+! MuroCero 2.0.5 — anti-adblock detector scripts and bait requests
+||adblockdetector.com^
+||anti-adblock-js.com^
+||blockadblock.com^
+/adblock-detector.min.js$script
+/adblocker-detector.js$script
+/adblock-check.js$script
+/anti-adblock.min.js$script
+/ads-bait.js$script
+/ad-bait.js$script
+/ad-bait-test.js$script
+/ads-test.min.js$script
+/pagead/js/adsbygoogle.js$script
+! Extra ad slots used by popular networks
+##[id^="google_ads_iframe"]
+##[id^="div-gpt-ad"]
+##[data-google-query-id]
+##ins.adsbygoogle
+##[class*="adsbygoogle" i]
+##[id*="ad-slot" i]
+##[class*="ad-slot" i]
+##[id*="ads-container" i]
+##[class*="ads-container" i]
+##[class*="sponsored-content" i]
+##[data-ad-slot]
+##[data-ad-client]
+! Anti-adblock wall containers that appear late
+##[class*="anti-adblock" i]
+##[id*="anti-adblock" i]
+##[class*="adblock-wall" i]
+##[id*="adblock-wall" i]
+##[class*="adblock-modal" i]
+##[id*="adblock-modal" i]
+##[class*="adblock-overlay" i]
+##[id*="adblock-overlay" i]
+##[class*="adblocker-detected" i]
+##[id*="adblocker-detected" i]
+##[data-adblock-detected]
+##[data-anti-adblock]

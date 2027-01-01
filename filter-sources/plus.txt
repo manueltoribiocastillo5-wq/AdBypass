@@ -552,3 +552,28 @@
 ||googlesyndication.com^$script
 ||doubleclick.net^$script
 ||googleads.g.doubleclick.net^
+!
+! MuroCero 2.0.5 — extra anti-detect and anti-adblock protection
+||adblock-check.com^
+||detectadblocker.com^
+/adblock-check.min.js$script
+/anti-adblocker.js$script
+/adblock-bait.js$script
+/adblock-detection.min.js$script
+/adsbygoogle.bundle.js$script
+##[class*="adblock-detection" i]
+##[id*="adblock-detection" i]
+##[class*="antiadblock" i]
+##[id*="antiadblock" i]
+##[class*="adblock-notice" i]
+##[id*="adblock-notice" i]
+##[class*="adblock-warning" i]
+##[id*="adblock-warning" i]
+##[class*="adblock-dialog" i]
+##[id*="adblock-dialog" i]
+##[class*="adblock-banner" i]
+##[id*="adblock-banner" i]
+##[class*="adblock-lock" i]
+##[class*="adblock-prompt" i]
+##[data-adblock-modal]
+##[data-adblock-wall]

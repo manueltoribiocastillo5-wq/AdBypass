@@ -8,6 +8,7 @@ const AVAILABLE_LANGS = ["es", "en", "pt", "fr", "de"];
 const PLUS_CODE_HASHES = new Set([3440526151]); // Manuel
 const DEFAULT_SETTINGS = {
   language: null,
+  platform: null,
   theme: "auto",
   blockAds: true,
   blockTrackers: true,
@@ -37,6 +38,7 @@ function loadLocalSettings() {
   }
   const merged = { ...DEFAULT_SETTINGS, ...stored };
   if (!AVAILABLE_LANGS.includes(merged.language)) merged.language = null;
+  if (!["ios", "macos"].includes(merged.platform)) merged.platform = null;
   if (!["auto", "light", "dark"].includes(merged.theme)) merged.theme = "auto";
   if (!["auto", "mobile", "desktop"].includes(merged.viewMode)) merged.viewMode = "auto";
   return merged;
@@ -84,7 +86,9 @@ if (needsV2Migration) settings = { ...settings, askLanguageOnOpen: false, migrat
 
 const ui = {
   sheet: settings.language ? null : "language",
+  langStep: "language",
   langDraft: settings.language || detectBrowserLanguage(),
+  platformDraft: settings.platform || (guessPlatform() === "iOS" ? "ios" : "macos"),
   tutorialStep: 0,
   tutorialPlatform: guessPlatform(),
   platformTouched: false,
@@ -335,12 +339,21 @@ function saveSettings(syncNative = true) {
   }
 }
 
+function effectivePlatform() {
+  if (settings.platform === "ios" || settings.platform === "macos") return settings.platform;
+  if (ui.native.platform === "iOS") return "ios";
+  if (ui.native.platform === "macOS") return "macos";
+  return guessPlatform() === "iOS" ? "ios" : "macos";
+}
+
 function applyChrome() {
   const root = document.documentElement;
+  const platform = effectivePlatform();
   root.dataset.theme = settings.theme || "auto";
+  root.dataset.platform = platform;
   root.classList.toggle("reduce-motion", settings.reduceMotion === true);
-  root.classList.toggle("is-macos", ui.native.platform === "macOS");
-  root.classList.toggle("is-ios", ui.native.platform === "iOS");
+  root.classList.toggle("is-macos", platform === "macos");
+  root.classList.toggle("is-ios", platform === "ios");
   root.classList.toggle("is-native", Native.available);
   document.body.classList.toggle("has-sheet", Boolean(ui.sheet));
 }
@@ -396,6 +409,7 @@ function mergeNativeSettings(raw) {
   // A code redeemed on this device must not be removed by an older native copy.
   merged.plusUnlocked = settings.plusUnlocked === true || stored.plusUnlocked === true;
   if (!AVAILABLE_LANGS.includes(stored.language)) merged.language = settings.language || null;
+  if (!["ios", "macos"].includes(merged.platform)) merged.platform = settings.platform || null;
   if (!["auto", "light", "dark"].includes(merged.theme)) merged.theme = "auto";
   if (!["auto", "mobile", "desktop"].includes(merged.viewMode)) merged.viewMode = "auto";
   if (migratedHere && stored.migratedV2 !== true) {
@@ -405,6 +419,7 @@ function mergeNativeSettings(raw) {
   }
   settings = merged;
   ui.langDraft = settings.language || ui.langDraft;
+  if (settings.platform) ui.platformDraft = settings.platform;
 }
 
 function setupNativeBridge() {
@@ -444,6 +459,7 @@ function liveStateKey() {
     stats.recentBlocked || 0,
     stats.blockedAds || 0,
     stats.blockedTrackers || 0,
+    stats.blockedAnnoyances || 0,
     stats.blockedMalicious || 0,
     stats.wallsRemoved || 0,
     stats.scrollRestored || 0,
@@ -516,10 +532,11 @@ function startStatePolling() {
     if (typeof navigator !== "undefined" && navigator.onLine === false) return;
     void loadNativeState({ quiet: true });
   };
-  ui.pollTimer = setInterval(tick, 5_000);
+  ui.pollTimer = setInterval(tick, 4_000);
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible") tick();
   });
+  window.addEventListener("focus", tick);
   window.addEventListener("online", () => {
     void loadNativeState({ quiet: true });
   });
@@ -586,10 +603,14 @@ function renderNow() {
   if (active) {
     if (ui.sheet === "settings") active.scrollTop = previous.settingsScroll;
     else if (ui.sheet === "plus") active.scrollTop = previous.plusScroll;
-    else if (ui.sheet === "language") active.scrollTop = previous.languageScroll;
+    else if (ui.sheet === "language") {
+      // A new onboarding step always starts at the top so nothing is cut.
+      active.scrollTop = ui.lastLangStep === ui.langStep ? previous.languageScroll : 0;
+    }
     else if (ui.sheet === "dns") active.scrollTop = previous.dnsScroll;
     else if (ui.sheet === "tutorial") active.scrollTop = 0;
   }
+  ui.lastLangStep = ui.sheet === "language" ? ui.langStep : null;
   if (ui.sheet === "tutorial") ui.lastTutorialStep = ui.tutorialStep;
   if (!ui.sheet) window.scrollTo(0, previous.windowY);
 }
@@ -619,6 +640,7 @@ function closeSheet() {
     ui.restoreFeedback = null;
   }
   ui.sheet = null;
+  ui.langStep = "language";
   render();
 }
 
@@ -718,7 +740,7 @@ async function setManagedDns(enable) {
 function buildDnsProfileXml() {
   const profileUuid = "B1E4D7A2-6C3F-4A58-9D21-0C7F5A2B8E11";
   const payloadUuid = "5F9C2A74-1D8B-4E63-B0A4-7E2C6D9F1A33";
-  const version = catalogData().version || "2.0.4";
+  const version = catalogData().version || "2.0.5";
   const description = "MuroCero DNS: AdGuard DNS (DoH https://dns.adguard-dns.com/dns-query, DoT tls://dns.adguard-dns.com, IPv4 94.140.14.14 / 94.140.15.15)";
   return `<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n<plist version="1.0">\n<dict>\n\t<key>PayloadContent</key>\n\t<array>\n\t\t<dict>\n\t\t\t<key>DNSSettings</key>\n\t\t\t<dict>\n\t\t\t\t<key>DNSProtocol</key>\n\t\t\t\t<string>HTTPS</string>\n\t\t\t\t<key>ServerURL</key>\n\t\t\t\t<string>https://dns.adguard-dns.com/dns-query</string>\n\t\t\t\t<key>ServerAddresses</key>\n\t\t\t\t<array>\n\t\t\t\t\t<string>94.140.14.14</string>\n\t\t\t\t\t<string>94.140.15.15</string>\n\t\t\t\t</array>\n\t\t\t</dict>\n\t\t\t<key>PayloadDescription</key>\n\t\t\t<string>AdGuard DNS over HTTPS for the whole device.</string>\n\t\t\t<key>PayloadDisplayName</key>\n\t\t\t<string>AdGuard DNS (dns.adguard-dns.com)</string>\n\t\t\t<key>PayloadIdentifier</key>\n\t\t\t<string>com.murocero.app.dns.adguard.settings</string>\n\t\t\t<key>PayloadType</key>\n\t\t\t<string>com.apple.dnsSettings.managed</string>\n\t\t\t<key>PayloadUUID</key>\n\t\t\t<string>${payloadUuid}</string>\n\t\t\t<key>PayloadVersion</key>\n\t\t\t<integer>1</integer>\n\t\t\t<key>ProhibitDisablement</key>\n\t\t\t<false/>\n\t\t</dict>\n\t</array>\n\t<key>PayloadDescription</key>\n\t<string>${description}</string>\n\t<key>PayloadDisplayName</key>\n\t<string>MuroCero DNS (AdGuard DNS)</string>\n\t<key>PayloadIdentifier</key>\n\t<string>com.murocero.app.dns.adguard</string>\n\t<key>PayloadOrganization</key>\n\t<string>MuroCero ${escapeHtml(version)}</string>\n\t<key>PayloadRemovalDisallowed</key>\n\t<false/>\n\t<key>PayloadType</key>\n\t<string>Configuration</string>\n\t<key>PayloadUUID</key>\n\t<string>${profileUuid}</string>\n\t<key>PayloadVersion</key>\n\t<integer>1</integer>\n</dict>\n</plist>\n`;
 }
@@ -786,6 +808,7 @@ function resetSettings() {
   settings = {
     ...DEFAULT_SETTINGS,
     language,
+    platform: settings.platform || null,
     tutorialDone: settings.tutorialDone === true,
     plusUnlocked: settings.plusUnlocked === true,
     migratedV2: true,
@@ -858,23 +881,28 @@ function updateLiveDom() {
   });
   const locale = localeCode();
   const setStat = (key, value) => {
-    const node = document.querySelector(`[data-stat="${key}"]`);
-    if (node) {
-      const text = formatCompact(value, locale);
+    const text = formatCompact(value, locale);
+    document.querySelectorAll(`[data-stat="${key}"]`).forEach((node) => {
       if (node.textContent !== text) node.textContent = text;
-      const card = node.closest(".stat-card");
+      const card = node.closest(".live-cell, .stat-card");
       if (card) card.title = formatNumber(value, locale);
-    }
+    });
   };
-  setStat("blocked", Number(stats.recentBlocked) || 0);
-  setStat("walls", Number(stats.wallsRemoved) || 0);
-  setStat("rules", Number(stats.activeTotal) > 0 ? Number(stats.activeTotal) : activeRuleStats().active);
-  const breakdown = document.getElementById("blocked-breakdown");
-  const breakdownText = blockedBreakdownText(stats);
-  if (breakdown && breakdown.textContent !== breakdownText) breakdown.textContent = breakdownText;
-  const wallsDetail = document.getElementById("walls-detail");
-  const detailText = formatTemplate(t("stats.wallsDetail"), { scroll: formatNumber(stats.scrollRestored || 0, locale) });
-  if (wallsDetail && wallsDetail.textContent !== detailText) wallsDetail.textContent = detailText;
+  const rules = activeRuleStats();
+  setStat("rules", Number(stats.activeTotal) > 0 ? Number(stats.activeTotal) : rules.active);
+  setStat("blockedAds", Number(stats.blockedAds) || 0);
+  setStat("blockedTrackers", Number(stats.blockedTrackers) || 0);
+  setStat("blockedAnnoyances", Number(stats.blockedAnnoyances) || 0);
+  setStat("blockedMalicious", Number(stats.blockedMalicious) || 0);
+  setStat("wallsRemoved", Number(stats.wallsRemoved) || 0);
+  const foot = document.getElementById("stats-foot");
+  if (foot) {
+    const footText = formatTemplate(t("stats.boxFoot"), {
+      rules: formatNumber(Number(stats.activeTotal) > 0 ? Number(stats.activeTotal) : rules.active, locale),
+      scroll: formatNumber(stats.scrollRestored || 0, locale),
+    });
+    if (foot.textContent !== footText) foot.textContent = footText;
+  }
   return true;
 }
 
@@ -1034,7 +1062,34 @@ function handleAction(action, element) {
       settings.language = AVAILABLE_LANGS.includes(ui.langDraft) ? ui.langDraft : "es";
       ui.langDraft = settings.language;
       saveSettings();
+      ui.langStep = "platform";
+      render();
+      break;
+    case "language-back":
+      ui.langStep = "language";
+      render();
+      break;
+    case "choose-platform": {
+      const next = element.dataset.platform === "ios" ? "ios" : "macos";
+      if (ui.sheet === "language") {
+        ui.platformDraft = next;
+        render();
+      } else {
+        settings.platform = next;
+        ui.platformDraft = next;
+        saveSettings();
+        applyChrome();
+        render();
+      }
+      break;
+    }
+    case "platform-continue":
+      settings.language = AVAILABLE_LANGS.includes(ui.langDraft) ? ui.langDraft : "es";
+      settings.platform = ui.platformDraft === "ios" ? "ios" : "macos";
+      ui.langDraft = settings.language;
+      saveSettings();
       ui.sheet = null;
+      ui.langStep = "language";
       render();
       break;
     case "tutorial-next":

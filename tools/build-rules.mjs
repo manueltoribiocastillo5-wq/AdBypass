@@ -27,7 +27,7 @@ export const MAX_REGEX_FILTER_LENGTH = 2_000;
 // keeps a high-value subset in source order. Network blocking is not capped.
 export const MAX_GENERIC_COSMETIC = 20_000;
 export const MAX_SPECIFIC_COSMETIC = 40_000;
-export const VERSION = "2.0.4";
+export const VERSION = "2.0.5";
 
 /**
  * Six independent Safari extensions, each with its own filter list, rulesets
@@ -861,8 +861,6 @@ function extensionManifest(categoryId, ruleResources) {
       48: "icons/icon-48.png",
       96: "icons/icon-96.png",
       128: "icons/icon-128.png",
-      256: "icons/icon-256.png",
-      512: "icons/icon-512.png",
     },
     action: {
       default_title: name,
@@ -879,6 +877,7 @@ function extensionManifest(categoryId, ruleResources) {
       "declarativeNetRequestWithHostAccess",
       "declarativeNetRequestFeedback",
       "storage",
+      "alarms",
       "nativeMessaging",
     ],
     host_permissions: ["<all_urls>"],

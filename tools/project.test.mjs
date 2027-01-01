@@ -13,6 +13,7 @@ const ext = (...parts) => join(ROOT, "MuroCeroExtension", ...parts);
 const web = (...parts) => join(ROOT, "MuroCero", "WebUI", ...parts);
 const readJson = (path) => JSON.parse(readFileSync(path, "utf8"));
 const readText = (path) => readFileSync(path, "utf8");
+const rootHasFile = (path, needle) => readText(path).includes(needle);
 
 function loadGlobalScript(relativePath, globalName) {
   const source = readText(join(ROOT, relativePath));
@@ -26,7 +27,7 @@ const categoryResources = (id, ...parts) => ext("Extensions", id, "Resources", .
 const extensionManifestPath = (id) => categoryResources(id, "manifest.json");
 
 test("six independent Safari extension manifests are complete", () => {
-  assert.equal(VERSION, "2.0.4");
+  assert.equal(VERSION, "2.0.5");
   assert.deepEqual(EXTENSION_CATEGORIES.map((entry) => entry.id), ["general", "other", "custom", "privacy", "social", "security"]);
   assert.deepEqual(EXTENSION_CATEGORIES.map((entry) => entry.label), ["General", "Otros", "Personalizado", "Privacidad", "Redes sociales", "Seguridad"]);
 
@@ -34,14 +35,14 @@ test("six independent Safari extension manifests are complete", () => {
   for (const meta of EXTENSION_CATEGORIES) {
     const manifest = readJson(extensionManifestPath(meta.id));
     assert.equal(manifest.manifest_version, 3);
-    assert.equal(manifest.version, "2.0.4");
+    assert.equal(manifest.version, "2.0.5");
     assert.equal(manifest.default_locale, "es");
     assert.ok(manifest.name.includes(meta.label), `${meta.id} manifest name should include ${meta.label}`);
     assert.ok(!names.has(manifest.name), "extension names must be distinct");
     names.add(manifest.name);
     assert.equal(manifest.background.service_worker, "background.js");
     assert.equal(manifest.action.default_popup, "popup/popup.html");
-    for (const permission of ["declarativeNetRequestWithHostAccess", "storage", "nativeMessaging", "declarativeNetRequestFeedback"]) {
+    for (const permission of ["declarativeNetRequestWithHostAccess", "storage", "nativeMessaging", "declarativeNetRequestFeedback", "alarms"]) {
       assert.ok(manifest.permissions.includes(permission), `${meta.id} missing permission ${permission}`);
     }
     assert.deepEqual(manifest.host_permissions, ["<all_urls>"]);
@@ -72,7 +73,7 @@ test("six independent Safari extension manifests are complete", () => {
   ]) {
     assert.ok(existsSync(ext(path)), `missing runtime resource ${path}`);
   }
-  assert.equal(readJson(ext("Resources/manifest.json")).version, "2.0.4");
+  assert.equal(readJson(ext("Resources/manifest.json")).version, "2.0.5");
   for (const locale of ["es", "en"]) {
     const messages = readJson(ext("Resources", "_locales", locale, "messages.json"));
     for (const key of ["extensionName", "extensionDescription", "actionTitle"]) {
@@ -92,7 +93,7 @@ test("all six extensions split rulesets below 25k with unique ids and valid WebK
     const resources = manifest.declarative_net_request.rule_resources;
     const index = readJson(categoryResources(meta.id, "generated", "rules-index.json"));
     assert.equal(index.extensionCategory, meta.id);
-    assert.equal(index.version, "2.0.4");
+    assert.equal(index.version, "2.0.5");
     assert.equal(new Set(resources.map((resource) => resource.id)).size, resources.length, `${meta.id} duplicate ruleset ids`);
     assert.ok(resources.length >= 1, `${meta.id} has no ruleset`);
 
@@ -156,7 +157,7 @@ test("all six extensions split rulesets below 25k with unique ids and valid WebK
   assert.ok(freeChunks > 100_000, "the free tier should contain the full blocklists");
 
   const catalog = loadGlobalScript("MuroCero/WebUI/catalog.js", "MUROCERO_CATALOG");
-  assert.equal(catalog.version, "2.0.4");
+  assert.equal(catalog.version, "2.0.5");
   assert.equal(catalog.totals.network, networkTotal);
   assert.equal(catalog.totals.cosmetic, cosmeticTotal);
   assert.equal(catalog.totals.free + catalog.totals.plus, catalog.totals.network + catalog.totals.cosmetic);
@@ -240,8 +241,8 @@ test("all five UI languages have identical keys and cover every key used by the 
       assert.ok(dictionaries[language][key], `${language} is missing used key ${key}`);
     }
   }
-  for (const key of ["home.on", "home.off", "home.catTitle", "home.warnExtensions", "cat.general", "cat.other", "cat.custom", "cat.privacy", "cat.social", "cat.security", "dns.title", "dns.activate", "dns.deactivate", "dns.statusOn", "dns.statusOff", "toast.dnsEnabled", "dns.download", "dns.downloadSub", "dns.profileTitle", "dns.downloadProfile", "toast.dnsProfileOpened", "home.quickTitle"]) {
-    assert.ok(referenceKeys.includes(key), `missing 2.0.4 key ${key}`);
+  for (const key of ["home.on", "home.off", "home.catTitle", "home.warnExtensions", "cat.general", "cat.other", "cat.custom", "cat.privacy", "cat.social", "cat.security", "dns.title", "dns.activate", "dns.deactivate", "dns.statusOn", "dns.statusOff", "toast.dnsEnabled", "dns.download", "dns.downloadSub", "dns.profileTitle", "dns.downloadProfile", "toast.dnsProfileOpened", "home.quickTitle", "lang.platformTitle", "lang.platformIos", "lang.platformMac", "lang.platformContinue", "set.platform", "stats.boxTitle", "stats.live", "stats.ads", "stats.trackers", "stats.annoyances", "stats.malicious", "stats.wallsCount"]) {
+    assert.ok(referenceKeys.includes(key), `missing 2.0.5 key ${key}`);
   }
 });
 
@@ -292,7 +293,7 @@ test("WebUI HTML loads local assets in order and the DNS sheet uses integrated a
   }
 
   // The generated DNS profile is the same in the app, the tests and the release assets.
-  const profile = buildMobileConfig("2.0.4");
+  const profile = buildMobileConfig("2.0.5");
   assert.ok(profile.startsWith("<?xml version=\"1.0\" encoding=\"UTF-8\"?>"), "profile must be an XML plist");
   assert.ok(profile.includes("<plist version=\"1.0\">"));
   assert.ok(profile.includes("com.apple.dnsSettings.managed"));
@@ -303,6 +304,34 @@ test("WebUI HTML loads local assets in order and the DNS sheet uses integrated a
   }
   assert.ok(profile.includes(`<string>${DNS_IPV4[0]}</string>`));
   assert.ok(profile.includes(`<string>${DNS_IPV4[1]}</string>`));
+
+  // 2.0.5: two-step onboarding (language then platform) and platform-aware UI.
+  const languageView = readText(web("views-language.js"));
+  for (const marker of ["langStep", 'data-action="choose-platform"', 'data-action="platform-continue"', 'data-action="language-back"', "lang-platform-option", 'option("ios"', 'option("macos"', 'data-platform="${value}"']) {
+    assert.ok(languageView.includes(marker), `language view missing ${marker}`);
+  }
+  for (const marker of ["effectivePlatform", "root.dataset.platform", 'platformDraft', 'case "choose-platform"', 'case "platform-continue"']) {
+    assert.ok(appSource.includes(marker), `app.js missing ${marker}`);
+  }
+  assert.ok(!readText(web("base.css")).includes("@import"), "base.css must inline the old b01-b03 styles");
+  const panels = readText(web("panels.css"));
+  for (const marker of ['[data-platform="ios"]', '[data-platform="macos"]', ".live-stats", ".live-grid", ".lang-platform-option"]) {
+    assert.ok(panels.includes(marker), `panels.css missing ${marker}`);
+  }
+  for (const css of ["b01.css", "b02.css", "b03.css"]) {
+    assert.ok(!existsSync(web(css)), `${css} should be inlined into base.css to cut app weight`);
+  }
+  // 2.0.5: live statistics box with the five real counters.
+  for (const marker of ["live-stats", "live-grid", 'data-stat="${key}"', '["blockedAds"', '["blockedTrackers"', '["blockedAnnoyances"', '["blockedMalicious"', '["wallsRemoved"', "stats.boxTitle"]) {
+    assert.ok(home.includes(marker), `home missing live stat ${marker}`);
+  }
+  for (const marker of ['setStat("blockedAds"', 'setStat("blockedTrackers"', 'setStat("blockedAnnoyances"', 'setStat("blockedMalicious"', 'setStat("wallsRemoved"', 'stats-foot']) {
+    assert.ok(appSource.includes(marker), `app.js missing live stat update ${marker}`);
+  }
+  // 2.0.5: platform choice in Settings.
+  for (const marker of ["set.platform", "choose-platform", '["ios", t("set.platformIos")]', '["macos", t("set.platformMac")]']) {
+    assert.ok(settings.includes(marker), `settings missing platform row ${marker}`);
+  }
 });
 
 test("Xcode project, plists, entitlements, scheme and icons are complete for six extensions", () => {
@@ -342,8 +371,8 @@ test("Xcode project, plists, entitlements, scheme and icons are complete for six
   }
   assert.ok(text.includes("PRODUCT_BUNDLE_IDENTIFIER = com.murocero.app.dnsproxy;"), "missing DNS proxy bundle id");
   assert.ok(text.includes("MuroCeroDNSProxy.appex in Embed Foundation Extensions"), "missing DNS proxy embed phase");
-  assert.ok(text.includes("MARKETING_VERSION = 2.0.4;"));
-  assert.ok(text.includes("CURRENT_PROJECT_VERSION = 7;"));
+  assert.ok(text.includes("MARKETING_VERSION = 2.0.5;"));
+  assert.ok(text.includes("CURRENT_PROJECT_VERSION = 8;"));
 
   const dnsInfo = readText(join(ROOT, "MuroCeroDNSProxy", "Info.plist"));
   assert.ok(dnsInfo.includes("com.apple.networkextension.dns-proxy"));
@@ -363,10 +392,10 @@ test("Xcode project, plists, entitlements, scheme and icons are complete for six
   const extInfo = readText(join(ROOT, "MuroCeroExtension", "Info.plist"));
   assert.ok(extInfo.includes("com.apple.Safari.web-extension"));
   assert.ok(extInfo.includes("$(PRODUCT_MODULE_NAME).SafariWebExtensionHandler"));
-  assert.ok(extInfo.includes("<string>2.0.4</string>"));
+  assert.ok(extInfo.includes("<string>2.0.5</string>"));
   const appInfo = readText(join(ROOT, "MuroCero", "Info.plist"));
   assert.ok(appInfo.includes("<string>APPL</string>"));
-  assert.ok(appInfo.includes("<string>2.0.4</string>"));
+  assert.ok(appInfo.includes("<string>2.0.5</string>"));
 
   for (const file of [
     "MuroCero/App/MuroCero-iOS.entitlements",
@@ -449,7 +478,7 @@ test("native bridge, extensions, categories and DNS detection share ids and keys
     assert.ok(app.includes(`"${action}"`), `app.js missing native action ${action}`);
   }
   const antiDetect = readText(ext("Resources", "content", "anti-detect.js"));
-  for (const marker of ["canRunAds", "adsbygoogle", "googletag", "BlockAdBlock", "FuckAdBlock", "XMLHttpRequest", "window.fetch", "getBoundingClientRect", "offsetWidth", "status: 200"]) {
+  for (const marker of ["canRunAds", "adsbygoogle", "googletag", "BlockAdBlock", "FuckAdBlock", "XMLHttpRequest", "window.fetch", "getBoundingClientRect", "offsetWidth", "status: 200", "google_ad_status", "DECOY_ONE", "pauseObserver"]) {
     assert.ok(antiDetect.includes(marker), `anti-detect.js missing ${marker}`);
   }
   const home = readText(web("views-home.js"));

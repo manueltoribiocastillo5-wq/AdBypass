@@ -69,6 +69,7 @@ const DEFAULT_CONFIG = {
 let cachedConfig = null;
 let configFetchedAt = 0;
 let nativeSyncTimer = null;
+let collectTimer = null;
 let applyingRulesets = Promise.resolve();
 let lastRulesetError = null;
 
@@ -324,10 +325,11 @@ function ruleCategory(ruleId) {
 function addBlockedToStats(stats, categoryId, amount) {
   const add = Math.max(0, Number(amount) || 0);
   if (!add) return;
-  if (categoryId === "trackers") stats.blockedTrackers = (Number(stats.blockedTrackers) || 0) + add;
-  else if (categoryId === "malicious") stats.blockedMalicious = (Number(stats.blockedMalicious) || 0) + add;
+  // Rules index categories: general, other, custom, privacy, social, security, plus.
+  if (categoryId === "privacy" || categoryId === "trackers") stats.blockedTrackers = (Number(stats.blockedTrackers) || 0) + add;
+  else if (categoryId === "security" || categoryId === "malicious") stats.blockedMalicious = (Number(stats.blockedMalicious) || 0) + add;
   else if (categoryId === "social") stats.blockedSocial = (Number(stats.blockedSocial) || 0) + add;
-  else if (categoryId === "annoyances") stats.blockedAnnoyances = (Number(stats.blockedAnnoyances) || 0) + add;
+  else if (categoryId === "other" || categoryId === "annoyances") stats.blockedAnnoyances = (Number(stats.blockedAnnoyances) || 0) + add;
   else stats.blockedAds = (Number(stats.blockedAds) || 0) + add;
 }
 
@@ -436,7 +438,17 @@ function scheduleNativeSync() {
   nativeSyncTimer = setTimeout(() => {
     nativeSyncTimer = null;
     void syncStatsToNative();
-  }, 1_500);
+  }, 1_200);
+}
+
+// Fold fresh network matches into the counters without rescanning on every
+// single event. Cheap enough for a background worker and battery friendly.
+function scheduleCollect(delay = 3_000) {
+  if (collectTimer) return;
+  collectTimer = setTimeout(() => {
+    collectTimer = null;
+    void collectStats().catch(() => {});
+  }, delay);
 }
 
 async function recordTelemetry(telemetry) {
@@ -461,6 +473,7 @@ async function recordTelemetry(telemetry) {
   stats.recentBlocked = BLOCK_KEYS.reduce((sum, key) => sum + (Number(stats[key]) || 0), 0);
   await storageSet({ stats });
   scheduleNativeSync();
+  scheduleCollect(2_500);
 }
 
 async function getConfigForContent(hostname) {
@@ -563,6 +576,16 @@ if (api.tabs?.onActivated) {
   // Opening a tab is a natural moment to refresh the badge; don't scan rules here.
   api.tabs.onActivated.addListener(() => {
     setTimeout(() => void collectStats().catch(() => {}), 2_500);
+  });
+}
+if (api.alarms?.create) {
+  try {
+    api.alarms.create("murocero-stats", { periodInMinutes: 1 });
+  } catch (_error) {
+    // Alarms are a battery-friendly fallback; telemetry still syncs live.
+  }
+  api.alarms.onAlarm?.addListener((alarm) => {
+    if (alarm && alarm.name === "murocero-stats") void collectStats().catch(() => {});
   });
 }
 void initialize();

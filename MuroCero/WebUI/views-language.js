@@ -1,4 +1,4 @@
-/* MuroCero — language chooser (shown when the app opens). */
+/* MuroCero — first-run chooser: step 1 language, step 2 device/platform. */
 
 const LANGUAGES = [
   { code: "es", name: "Español", short: "ES" },
@@ -8,8 +8,46 @@ const LANGUAGES = [
   { code: "de", name: "Deutsch", short: "DE" },
 ];
 
+function renderPlatformStep(isFirstRun) {
+  const draft = ui.platformDraft === "ios" ? "ios" : "macos";
+  const option = (value, iconName, titleKey, subKey, tag) => {
+    const selected = draft === value;
+    return `<button class="lang-platform-option ${selected ? "is-selected" : ""}" type="button" role="radio" aria-checked="${selected ? "true" : "false"}" data-action="choose-platform" data-platform="${value}" aria-label="${escapeHtml(formatTemplate(t("lang.platformAria"), { name: t(titleKey) }))}">
+      <span class="lang-platform-ic ${value === "ios" ? "is-ios" : "is-mac"}">${icon(iconName, 26)}</span>
+      <span class="lang-platform-copy">
+        <span class="lang-platform-tag">${tag}</span>
+        <strong>${t(titleKey)}</strong>
+        <span>${t(subKey)}</span>
+      </span>
+      <span class="lang-radio">${selected ? icon("check", 15) : ""}</span>
+    </button>`;
+  };
+  return `<div class="overlay language-overlay" data-action="backdrop">
+    <div class="sheet language-sheet" role="dialog" aria-modal="true" aria-labelledby="platform-title">
+      <div class="sheet-scroll language-inner">
+        ${isFirstRun ? "" : `<button class="close-btn lang-close" type="button" data-action="close-sheet" aria-label="${t("lang.close")}">${icon("x", 18)}</button>`}
+        <div class="lang-brand">
+          <span class="lang-logo">${logoMark(52)}</span>
+          <span class="lang-brand-name">MuroCero</span>
+        </div>
+        <span class="eyebrow eyebrow-light">${t("lang.platformEyebrow")}</span>
+        <h2 id="platform-title">${t("lang.platformTitle")}</h2>
+        <p class="sheet-lead">${t("lang.platformLead")}</p>
+        <div class="lang-platform-list" role="radiogroup" aria-labelledby="platform-title">
+          ${option("ios", "scroll", "lang.platformIos", "lang.platformIosSub", "iOS")}
+          ${option("macos", "devices", "lang.platformMac", "lang.platformMacSub", "macOS")}
+        </div>
+        <button class="btn btn-primary btn-block lang-continue" type="button" data-action="platform-continue">${t("lang.platformContinue")}</button>
+        <button class="lang-back-btn" type="button" data-action="language-back">${icon("arrowLeft", 15)}<span>${t("lang.back")}</span></button>
+        <p class="lang-foot">${t("lang.platformChange")}</p>
+      </div>
+    </div>
+  </div>`;
+}
+
 function renderLanguageSheet() {
   const isFirstRun = !settings.language;
+  if (ui.langStep === "platform") return renderPlatformStep(isFirstRun);
   const draft = ui.langDraft || settings.language || "es";
   const options = LANGUAGES.map((language) => {
     const selected = draft === language.code;

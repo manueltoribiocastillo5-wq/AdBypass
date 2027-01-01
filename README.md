@@ -4,12 +4,12 @@
 
 **Bloqueador de anuncios, rastreadores y muros anti-bloqueador para iOS y macOS.**
 
-[![Versión](https://img.shields.io/badge/versi%C3%B3n-v2.0.4-10b981?style=for-the-badge)](https://github.com/manueltoribiocastillo5-wq/AdBypass/releases/tag/v2.0.4)
+[![Versión](https://img.shields.io/badge/versi%C3%B3n-v2.0.5-10b981?style=for-the-badge)](https://github.com/manueltoribiocastillo5-wq/AdBypass/releases/tag/v2.0.5)
 [![Plataformas](https://img.shields.io/badge/plataformas-iOS%20%7C%20macOS-1f2937?style=for-the-badge)](#instalación-y-uso)
 [![Licencia](https://img.shields.io/badge/licencia-MIT-3b82f6?style=for-the-badge)](LICENSE)
 [![Gratis](https://img.shields.io/badge/precio-100%25%20gratis-22c55e?style=for-the-badge)](#gratis-vs-plus)
 
-[Descargar v2.0.4](https://github.com/manueltoribiocastillo5-wq/AdBypass/releases/tag/v2.0.4) · [Categorías](#categorías-de-bloqueo) · [Limitaciones conocidas](#estado-y-limitaciones-conocidas)
+[Descargar v2.0.5](https://github.com/manueltoribiocastillo5-wq/AdBypass/releases/tag/v2.0.5) · [Categorías](#categorías-de-bloqueo) · [Limitaciones conocidas](#estado-y-limitaciones-conocidas)
 
 </div>
 
@@ -22,7 +22,10 @@ MuroCero es una app **completamente gratis** para Safari en iPhone, iPad y Mac q
 - **Bloqueo de red (6 extensiones independientes)**: corta anuncios, rastreadores, scripts maliciosos y widgets antes de que se descarguen.
 - **Filtrado cosmético**: limpia contenedores vacíos, banners y overlays molestos dentro de las páginas.
 - **DNS de AdGuard (sistema completo)**: botón **Descargar DNS** en la pantalla principal. Genera dentro de la app el perfil `.mobileconfig` de AdGuard DNS (`94.140.14.14` / `94.140.15.15`, `https://dns.adguard-dns.com/dns-query`, `tls://dns.adguard-dns.com`) y abre directo la pantalla de instalación. También se puede activar con `NEDNSSettingsManager`.
-- **Bypass anti-detección en 3 capas**: red (EasyList + reglas curadas anti-bloqueador), cosmético (selectores genéricos priorizados y CSS de muros) y userscript (`anti-detect.js`) con señuelos, `200 OK` en scripts falsos, parches de medición y retirada de muros por texto y overlay.
+- **Bypass anti-detección en 3 capas** (2.0.5: más señuelos, `google_ad_status`, scripts falsos con `200 OK`, parches de medición de señuelos sin ocultarlos, y reglas nuevas): red (EasyList + reglas curadas anti-bloqueador), cosmético (selectores genéricos priorizados y CSS de muros) y userscript (`anti-detect.js`) con señuelos, `200 OK` en scripts falsos, parches de medición y retirada de muros por texto y overlay.
+- **Interfaz moderna adaptada al dispositivo**: diseño limpio y espacioso, pensado para iPhone/iPad y Mac sin cortes ni solapes. Tras elegir el idioma, un segundo paso elige **iOS** o **macOS** y la interfaz adapta el diseño, los tamaños y los controles (una columna compacta en iOS, panel ancho en dos columnas en macOS). Se puede cambiar en **Ajustes → Plataforma**.
+- **Estadísticas en tiempo real**: cajita en la pantalla principal con **anuncios, rastreadores, molestias, maliciosos y muros anti-bloqueador** bloqueados. Los contadores salen de eventos reales (red, cosmético y retirada de muros), se actualizan en directo y se guardan en el dispositivo al cerrar la app.
+- **Más rápido y más ligero**: el userscript pausa observador y temporizadores en pestañas ocultas para no gastar batería; la app solo consulta el estado cuando está visible; se eliminaron CSS muerto e iconos grandes duplicados y se redujo el peso de descarga.
 - **Interfaz limpia y modular**: pantalla principal con **Descargar DNS** y **Reiniciar filtros** siempre a mano, más **DNS**, **Tutorial**, **Ajustes**, **Plus** y **Canjear código Plus** (`renderRedeemSheet`).
 - **Plus opcional**: la app principal es 100 % gratuita; Plus solo añade reglas extra opcionales.
 
@@ -32,7 +35,7 @@ MuroCero es una app **completamente gratis** para Safari en iPhone, iPad y Mac q
 
 ```text
 ┌────────────────────────────────────────────────────────┐
-│  🛡️ MuroCero v2.0.4          [⚙️ Ajustes]  [✨ Plus]   │
+│  🛡️ MuroCero v2.0.5          [⚙️ Ajustes]  [✨ Plus]   │
 │                                                        │
 │                  (  🛡️ PROTEGIDO  )                    │
 │              Safari activo · DNS AdGuard               │
@@ -56,11 +59,11 @@ MuroCero es una app **completamente gratis** para Safari en iPhone, iPad y Mac q
 
 ## 🚀 Instalación y uso
 
-### 1. Descargar MuroCero v2.0.4
+### 1. Descargar MuroCero v2.0.5
 
-- **iPhone / iPad (iOS)**: [`MuroCero-2.0.4-ios.ipa`](https://github.com/manueltoribiocastillo5-wq/AdBypass/releases/download/v2.0.4/MuroCero-2.0.4-ios.ipa) (~3.4 MB)
-- **Mac (Apple silicon e Intel)**: [`MuroCero-2.0.4-macos.dmg`](https://github.com/manueltoribiocastillo5-wq/AdBypass/releases/download/v2.0.4/MuroCero-2.0.4-macos.dmg) (~4.8 MB)
-- **Perfil DNS de AdGuard**: [`MuroCero-2.0.4-dns.mobileconfig`](https://github.com/manueltoribiocastillo5-wq/AdBypass/releases/download/v2.0.4/MuroCero-2.0.4-dns.mobileconfig) (también se genera dentro de la app)
+- **iPhone / iPad (iOS)**: [`MuroCero-2.0.5-ios.ipa`](https://github.com/manueltoribiocastillo5-wq/AdBypass/releases/download/v2.0.5/MuroCero-2.0.5-ios.ipa) (~3.4 MB)
+- **Mac (Apple silicon e Intel)**: [`MuroCero-2.0.5-macos.dmg`](https://github.com/manueltoribiocastillo5-wq/AdBypass/releases/download/v2.0.5/MuroCero-2.0.5-macos.dmg) (~4.8 MB)
+- **Perfil DNS de AdGuard**: [`MuroCero-2.0.5-dns.mobileconfig`](https://github.com/manueltoribiocastillo5-wq/AdBypass/releases/download/v2.0.5/MuroCero-2.0.5-dns.mobileconfig) (también se genera dentro de la app)
 
 ### 2. Activar las extensiones en Safari
 
@@ -118,7 +121,7 @@ Al volver a la app, el estado se comprueba automáticamente y cambia a **DNS act
 
 ```bash
 node --test tools/build-rules.test.mjs tools/project.test.mjs
-node tools/make-mobileconfig.mjs out/MuroCero-2.0.4-dns.mobileconfig 2.0.4
+node tools/make-mobileconfig.mjs out/MuroCero-2.0.5-dns.mobileconfig 2.0.5
 ```
 
 ---

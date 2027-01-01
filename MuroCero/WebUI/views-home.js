@@ -1,4 +1,4 @@
-/* MuroCero — home: minimalist dark protection dashboard. */
+/* MuroCero — home: protection dashboard with live statistics. */
 
 const EXTENSION_CATEGORIES = [
   { id: "general", setting: "blockAds", icon: "shieldCheck", tint: "blue", labelKey: "cat.general", subKey: "cat.generalSub" },
@@ -11,7 +11,7 @@ const EXTENSION_CATEGORIES = [
 
 function catalogData() {
   return globalThis.MUROCERO_CATALOG || {
-    version: "2.0.4",
+    version: "2.0.5",
     builtAt: "",
     categories: {},
     totals: { free: 0, plus: 0, network: 0, cosmetic: 0 },
@@ -148,67 +148,93 @@ function dnsCardMarkup(info) {
   </button>`;
 }
 
-function statCard(iconName, tint, label, value, hint, extra = "", stats = {}) {
-  const attr = stats.stat ? ` data-stat="${stats.stat}"` : "";
-  return `<div class="stat-card" ${extra}>
-    <div class="stat-top"><span class="tile tile-${tint}">${icon(iconName, 20)}</span></div>
-    <div class="stat-value"${attr} title="${value}">${value}</div>
-    <div class="stat-label">${label}</div>
-    <div class="stat-hint">${hint}</div>
-    ${stats.detail ? `<div class="stat-detail"${stats.detailId ? ` id="${stats.detailId}"` : ""}>${stats.detail}</div>` : ""}
-  </div>`;
+function liveStatsMarkup(stats, rules) {
+  const locale = localeCode();
+  const fmt = (value) => formatNumber(value, locale);
+  const compact = (value) => formatCompact(value, locale);
+  const plus = isPlus();
+  const cells = [
+    ["blockedAds", "eyeOff", "violet", "stats.ads"],
+    ["blockedTrackers", "shieldCheck", "blue", "stats.trackers"],
+    ["blockedAnnoyances", "bell", "orange", "stats.annoyances"],
+    ["blockedMalicious", "lock", "red", "stats.malicious"],
+    ["wallsRemoved", "wall", "mint", "stats.wallsCount"],
+  ].map(([key, ic, tint, labelKey]) => {
+    const value = Number(stats[key]) || 0;
+    return `<div class="live-cell" title="${fmt(value)}">
+      <span class="live-ic tile tile-${tint}">${icon(ic, 18)}</span>
+      <strong class="live-value" data-stat="${key}">${compact(value)}</strong>
+      <span class="live-label">${t(labelKey)}</span>
+    </div>`;
+  }).join("");
+
+  return `<section class="live-stats" aria-label="${escapeHtml(t("stats.boxAria"))}">
+    <header class="live-head">
+      <div class="live-head-copy">
+        <h2>${t("stats.boxTitle")}</h2>
+        <span class="live-badge"><span class="live-dot" aria-hidden="true"></span>${t("stats.live")}</span>
+      </div>
+      <button class="live-plan-btn ${plus ? "is-plus" : ""}" type="button" data-action="open-plus" aria-label="${t("stats.planAria")}">
+        ${icon(plus ? "crown" : "gift", 15)}<span>${plus ? t("stats.planPlus") : t("stats.planFree")}</span>${icon("chevronRight", 15)}
+      </button>
+    </header>
+    <div class="live-grid">${cells}</div>
+    <p class="live-foot" id="stats-foot">${escapeHtml(formatTemplate(t("stats.boxFoot"), {
+      rules: fmt(rules.active),
+      scroll: fmt(Number(stats.scrollRestored) || 0),
+    }))}</p>
+  </section>`;
 }
 
 function renderHome() {
   const rules = activeRuleStats();
   const stats = nativeStats();
   const info = protectionInfo();
-  const plus = isPlus();
-  const locale = localeCode();
-  const fmt = (value) => formatNumber(value, locale);
-  const compact = (value) => formatCompact(value, locale);
   const reloadLabel = ui.reloadingFilters ? t("set.reloadingFilters") : t("set.reloadFilters");
 
   return `
   <main class="page home blocker-page" id="main">
-    <section class="blk-hero" aria-labelledby="hero-title">
-      <div class="blk-trio" aria-hidden="true">
-        <div class="blk-trio-item ${info.filtersOn ? "is-on" : ""}"><span class="blk-trio-icon">${icon("shieldCheck", 20)}</span><span>${t("home.trioShield")}</span></div>
-        <div class="blk-trio-item ${info.active ? "is-on" : ""}"><span class="blk-trio-icon">${icon("speed", 20)}</span><span>${t("home.trioSpeed")}</span></div>
-        <div class="blk-trio-item ${settings.blockTrackers !== false ? "is-on" : ""}"><span class="blk-trio-icon">${icon("eyeOff", 20)}</span><span>${t("home.trioPrivacy")}</span></div>
-      </div>
-      <div class="blk-switch-wrap">
-        <button class="blk-switch ${info.active ? "is-on" : ""}" id="big-switch" type="button" data-action="toggle-blocking" aria-pressed="${info.active}" aria-label="${escapeHtml(t(info.active ? "home.switchAriaOn" : "home.switchAriaOff"))}">
-          <span class="blk-switch-ring"></span>
-          <span class="blk-switch-knob">${icon("power", 48)}</span>
-        </button>
-      </div>
-      <h1 id="hero-title" class="blk-title">${t(info.active ? "home.on" : "home.off")}</h1>
-      <p class="blk-sub" id="hero-subtitle">${homeSubtitleMarkup(info)}</p>
-      <div id="home-warning" class="blk-warning-wrap">${homeWarningMarkup(info)}</div>
-      <div class="blk-actions">
-        <button class="blk-quick-green ${info.filtersOn ? "is-on" : ""}" id="quick-power" type="button" data-action="toggle-blocking">
-          ${icon("power", 17)}<span>${t(info.filtersOn ? "home.quickOn" : "home.quickOff")}</span>
-        </button>
-        <button class="blk-ghost" type="button" data-action="open-dns">${icon("dns", 17)}<span>${t("dns.title")}</span></button>
-        <button class="blk-ghost" type="button" data-action="open-tutorial">${icon("book", 17)}<span>${t("nav.tutorial")}</span></button>
-      </div>
-    </section>
-
-    <section class="stats-grid" aria-label="${t("stats.rules")}">
-      ${statCard("layers", "blue", t("stats.rules"), compact(rules.active), t("stats.rulesHint"), 'title="' + fmt(rules.active) + '"', { stat: "rules" })}
-      ${statCard("eyeOff", "violet", t("stats.blocked"), compact(Number(stats.recentBlocked) || 0), t("stats.blockedHint"), 'title="' + fmt(Number(stats.recentBlocked) || 0) + '"', { stat: "blocked", detail: `<span id="blocked-breakdown">${blockedBreakdownText(stats)}</span>` })}
-      ${statCard("wall", "mint", t("stats.walls"), compact(Number(stats.wallsRemoved) || 0), t("stats.wallsHint"), 'title="' + fmt(Number(stats.wallsRemoved) || 0) + '"', { stat: "walls", detail: `<span id="walls-detail">${formatTemplate(t("stats.wallsDetail"), { scroll: fmt(Number(stats.scrollRestored) || 0) })}</span>` })}
-      <button class="stat-card plan-stat ${plus ? "is-plus" : ""}" type="button" data-action="open-plus" aria-label="${t("stats.planAria")}">
-        <div class="stat-top">
-          <span class="tile tile-${plus ? "gold" : "slate"}">${icon(plus ? "crown" : "gift", 20)}</span>
-          <span class="plan-arrow">${icon("chevronRight", 18)}</span>
+    <div class="home-top">
+      <section class="blk-hero" aria-labelledby="hero-title">
+        <div class="blk-trio" aria-hidden="true">
+          <div class="blk-trio-item ${info.filtersOn ? "is-on" : ""}"><span class="blk-trio-icon">${icon("shieldCheck", 20)}</span><span>${t("home.trioShield")}</span></div>
+          <div class="blk-trio-item ${info.active ? "is-on" : ""}"><span class="blk-trio-icon">${icon("speed", 20)}</span><span>${t("home.trioSpeed")}</span></div>
+          <div class="blk-trio-item ${settings.blockTrackers !== false ? "is-on" : ""}"><span class="blk-trio-icon">${icon("eyeOff", 20)}</span><span>${t("home.trioPrivacy")}</span></div>
         </div>
-        <div class="stat-value stat-value-text">${plus ? t("stats.planPlus") : t("stats.planFree")}</div>
-        <div class="stat-label">${t("stats.plan")}</div>
-        <div class="stat-hint">${plus ? t("stats.planHintPlus") : t("stats.planHintFree")}</div>
-      </button>
-    </section>
+        <div class="blk-switch-wrap">
+          <button class="blk-switch ${info.active ? "is-on" : ""}" id="big-switch" type="button" data-action="toggle-blocking" aria-pressed="${info.active}" aria-label="${escapeHtml(t(info.active ? "home.switchAriaOn" : "home.switchAriaOff"))}">
+            <span class="blk-switch-ring"></span>
+            <span class="blk-switch-knob">${icon("power", 44)}</span>
+          </button>
+        </div>
+        <h1 id="hero-title" class="blk-title">${t(info.active ? "home.on" : "home.off")}</h1>
+        <p class="blk-sub" id="hero-subtitle">${homeSubtitleMarkup(info)}</p>
+        <div id="home-warning" class="blk-warning-wrap">${homeWarningMarkup(info)}</div>
+        <div class="blk-actions">
+          <button class="blk-quick-green ${info.filtersOn ? "is-on" : ""}" id="quick-power" type="button" data-action="toggle-blocking">
+            ${icon("power", 17)}<span>${t(info.filtersOn ? "home.quickOn" : "home.quickOff")}</span>
+          </button>
+          <button class="blk-ghost" type="button" data-action="open-dns">${icon("dns", 17)}<span>${t("dns.title")}</span></button>
+          <button class="blk-ghost" type="button" data-action="open-tutorial">${icon("book", 17)}<span>${t("nav.tutorial")}</span></button>
+        </div>
+      </section>
+
+      <aside class="home-side">
+        <div id="dns-card-wrap">${dnsCardMarkup(info)}</div>
+        <section class="home-quick" aria-label="${t("home.quickTitle")}">
+          <button class="home-download-btn ${ui.dnsDownloadBusy ? "is-busy" : ""}" id="dns-download-btn" type="button" data-action="download-dns" ${ui.dnsDownloadBusy ? "disabled" : ""}>
+            <span class="home-download-ic">${icon("download", 21)}</span>
+            <span class="home-download-copy"><strong>${t("dns.download")}</strong><small>${t("dns.downloadSub")}</small></span>
+            <span class="home-download-arrow">${icon("chevronRight", 18)}</span>
+          </button>
+          <button class="home-reset-btn ${ui.reloadingFilters ? "is-busy" : ""}" id="home-reload-filters" type="button" data-action="reload-filters" ${ui.reloadingFilters ? "disabled" : ""}>
+            ${icon("refresh", 17)}<span>${reloadLabel}</span>
+          </button>
+        </section>
+      </aside>
+    </div>
+
+    ${liveStatsMarkup(stats, { active: Number(stats.activeTotal) > 0 ? Number(stats.activeTotal) : rules.active })}
 
     <section class="blk-section" aria-labelledby="cat-title">
       <div class="blk-section-head">
@@ -223,22 +249,9 @@ function renderHome() {
       <div class="blk-cat-grid" id="cat-grid">${categoriesMarkup(info)}</div>
     </section>
 
-    <div id="dns-card-wrap">${dnsCardMarkup(info)}</div>
-
-    <section class="home-quick" aria-label="${t("home.quickTitle")}">
-      <button class="home-download-btn ${ui.dnsDownloadBusy ? "is-busy" : ""}" id="dns-download-btn" type="button" data-action="download-dns" ${ui.dnsDownloadBusy ? "disabled" : ""}>
-        <span class="home-download-ic">${icon("download", 21)}</span>
-        <span class="home-download-copy"><strong>${t("dns.download")}</strong><small>${t("dns.downloadSub")}</small></span>
-        <span class="home-download-arrow">${icon("chevronRight", 18)}</span>
-      </button>
-      <button class="home-reset-btn ${ui.reloadingFilters ? "is-busy" : ""}" id="home-reload-filters" type="button" data-action="reload-filters" ${ui.reloadingFilters ? "disabled" : ""}>
-        ${icon("refresh", 17)}<span>${reloadLabel}</span>
-      </button>
-    </section>
-
     <footer class="home-footer">
       <p>${t("footer.line")}</p>
-      <p class="footer-small">${t("footer.small")} · v${escapeHtml(catalogData().version || "2.0.4")}</p>
+      <p class="footer-small">${t("footer.small")} · v${escapeHtml(catalogData().version || "2.0.5")}</p>
     </footer>
   </main>`;
 }

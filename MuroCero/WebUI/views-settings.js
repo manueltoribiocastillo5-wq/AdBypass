@@ -104,9 +104,21 @@ function renderSettingsSheet() {
     </div>
   </div>`;
 
+  const platformValue = settings.platform === "ios" || settings.platform === "macos" ? settings.platform : effectivePlatform();
+  const platformRow = `<div class="row">
+    <span class="tile tile-teal">${icon("devices", 18)}</span>
+    <div class="row-copy"><span class="row-title">${t("set.platform")}</span><span class="row-sub">${t("set.platformSub")}</span></div>
+    <div class="segmented" role="group" aria-label="${t("set.platform")}">
+      ${[["ios", t("set.platformIos")], ["macos", t("set.platformMac")]].map(([value, label]) =>
+        `<button type="button" class="${platformValue === value ? "is-active" : ""}" data-action="choose-platform" data-platform="${value}" aria-pressed="${platformValue === value}">${label}</button>`
+      ).join("")}
+    </div>
+  </div>`;
+
   const appearanceRows = [
     themeRow,
     languageRow,
+    platformRow,
     viewModeRow,
     toggleRow("bolt", "orange", "reduceMotion", t("set.reduceMotion"), t("set.reduceMotionSub")),
   ];
@@ -114,7 +126,7 @@ function renderSettingsSheet() {
   const versionRow = `<div class="row">
     <span class="tile tile-slate">${icon("info", 18)}</span>
     <div class="row-copy"><span class="row-title">${t("set.version")}</span><span class="row-sub">${formatTemplate(t("set.versionSub"), { date: escapeHtml(catalog.builtAt || "—") })}</span></div>
-    <span class="row-value">v${escapeHtml(catalog.version || "2.0.4")}</span>
+    <span class="row-value">v${escapeHtml(catalog.version || "2.0.5")}</span>
   </div>`;
 
   const dataRows = [

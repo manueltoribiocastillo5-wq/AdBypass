@@ -21,8 +21,8 @@ PBXPROJ = PROJECT_DIR / "project.pbxproj"
 SCHEME_DIR = PROJECT_DIR / "xcshareddata" / "xcschemes"
 SCHEME = SCHEME_DIR / "MuroCero.xcscheme"
 
-VERSION = "2.0.4"
-BUILD_NUMBER = "7"
+VERSION = "2.0.5"
+BUILD_NUMBER = "8"
 DNS_PROXY_BUNDLE = "MuroCeroDNSProxy"
 DNS_PROXY_BUNDLE_ID = "com.murocero.app.dnsproxy"
 

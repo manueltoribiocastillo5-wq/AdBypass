@@ -51,13 +51,16 @@
     "[data-adblock-wall]",
     "[data-adblock-detected]",
   ];
+  // Cosmetic group ids come from the rules index (general, other, custom,
+  // privacy, social, security, plus). Map each one to its real counter.
   const CATEGORY_TELEMETRY = {
-    ads: "blockedAds",
-    malicious: "blockedMalicious",
-    trackers: "blockedTrackers",
-    social: "blockedSocial",
-    annoyances: "blockedAnnoyances",
+    general: "blockedAds",
+    custom: "blockedAds",
     plus: "blockedAds",
+    other: "blockedAnnoyances",
+    privacy: "blockedTrackers",
+    social: "blockedSocial",
+    security: "blockedMalicious",
   };
   const pending = {
     wallsRemoved: 0,
@@ -111,6 +114,10 @@
 
   function queueTelemetry(kind) {
     if (kind !== "wallsRemoved" && kind !== "scrollRestored" && kind !== "blockedAds") return;
+    // The userscript lives once in the page and posts every event to all six
+    // bridges. Only General may count them, or each event would be counted
+    // six times after the app sums the extensions.
+    if (extensionCategory !== "general") return;
     queuePending(kind, 1);
   }
 
@@ -268,6 +275,7 @@
     (event) => {
       if (event.source !== window || !event.data || event.data.source !== MAIN_SOURCE) return;
       if (event.data.type === "telemetry") queueTelemetry(event.data.kind);
+      else if (event.data.type === "flush") flushTelemetry();
     },
     false,
   );
@@ -276,7 +284,7 @@
   // can tell when a category stops running in Safari.
   setInterval(() => {
     if (document.visibilityState === "visible") send({ type: "heartbeat" });
-  }, 45_000);
+  }, 60_000);
 
   window.addEventListener("pagehide", flushTelemetry, true);
   document.addEventListener("visibilitychange", () => {

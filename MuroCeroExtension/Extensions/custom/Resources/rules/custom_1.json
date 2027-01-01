@@ -209,5 +209,15 @@
       "urlFilter": "||adblade.com^",
       "domainType": "thirdParty"
     }
+  },
+  {
+    "id": 20,
+    "priority": 1,
+    "action": {
+      "type": "block"
+    },
+    "condition": {
+      "urlFilter": "||anti-adblock-js.com^"
+    }
   }
 ]

@@ -19,7 +19,7 @@ export const DNS_DOT = "tls://dns.adguard-dns.com";
 export const DNS_HOST = "dns.adguard-dns.com";
 export const DNS_PROFILE_IDENTIFIER = "com.murocero.app.dns.adguard";
 export const DNS_PAYLOAD_IDENTIFIER = "com.murocero.app.dns.adguard.settings";
-export const DNS_PROFILE_VERSION = "2.0.4";
+export const DNS_PROFILE_VERSION = "2.0.5";
 // Fixed UUIDs keep the generated profile identical between builds.
 const PROFILE_UUID = "B1E4D7A2-6C3F-4A58-9D21-0C7F5A2B8E11";
 const PAYLOAD_UUID = "5F9C2A74-1D8B-4E63-B0A4-7E2C6D9F1A33";

@@ -1,45 +1,45 @@
 {
-  "version": "2.0.4",
+  "version": "2.0.5",
   "extensionCategory": "custom",
   "maxRulesPerFile": 25000,
   "categories": {
     "custom": {
       "free": true,
-      "rules": 19,
-      "cosmetic": 87,
-      "total": 106,
+      "rules": 20,
+      "cosmetic": 95,
+      "total": 115,
       "chunks": [
         {
           "id": "custom_1",
           "path": "rules/custom_1.json",
-          "rules": 19,
+          "rules": 20,
           "startId": 1,
-          "endId": 19
+          "endId": 20
         }
       ]
     },
     "plus": {
       "free": false,
-      "rules": 316,
-      "cosmetic": 64,
-      "total": 380,
+      "rules": 318,
+      "cosmetic": 71,
+      "total": 389,
       "chunks": [
         {
           "id": "plus_1",
           "path": "rules/plus_1.json",
-          "rules": 316,
-          "startId": 20,
-          "endId": 335
+          "rules": 318,
+          "startId": 21,
+          "endId": 338
         }
       ]
     }
   },
   "totals": {
-    "network": 335,
-    "cosmetic": 151,
-    "free": 106,
-    "plus": 380,
-    "freeNetwork": 19,
-    "plusNetwork": 316
+    "network": 338,
+    "cosmetic": 166,
+    "free": 115,
+    "plus": 389,
+    "freeNetwork": 20,
+    "plusNetwork": 318
   }
 }

@@ -157,6 +157,26 @@
     "adsBlockedCount",
     "adBlocked",
     "adblockDetectedCount",
+    "adblockStatus",
+    "adBlockStatus",
+    "adBlockDetectedFlag",
+    "AdBlockDetectedFlag",
+    "blockAdBlockEnabled",
+    "adblockDetectionResult",
+    "adBlockEnabledFlag",
+    "adsBlockedByBlocker",
+    "isUsingAdblock",
+    "usingAdblock",
+    "adblockerPresent",
+    "adBlockPresent",
+    "haveAdblock",
+    "haveAdBlock",
+    "detectedAdblock",
+    "detectedAdBlock",
+    "adBlockIsActive",
+    "adblockingActive",
+    "adBlockerRunning",
+    "adblock_is_active",
   ];
 
   const DECOY_TRUE = [
@@ -171,6 +191,25 @@
     "adBlockNotDetected",
     "adsNotBlocked",
     "adsLoaded",
+    "canRunAdsNow",
+    "adsAllowedNow",
+    "displayAds",
+    "adsVisible",
+    "advertisingEnabled",
+    "adsReady",
+    "adblockNotDetected",
+    "adBlockNotDetectedFlag",
+    "isAdblockDisabled",
+    "adBlockDisabled",
+  ];
+
+  // Decoy counters that pages expect to be a positive number (for example
+  // the classic `google_ad_status = 1` check used by anti-adblock scripts).
+  const DECOY_ONE = [
+    "google_ad_status",
+    "adsbygoogle_status",
+    "adblock_status",
+    "adBlockStatusFlag",
   ];
 
   function makeFakeDetector(globalName) {
@@ -302,6 +341,7 @@
 
   for (const name of DECOY_FALSE) installDecoy(name, false, true);
   for (const name of DECOY_TRUE) installDecoy(name, true, true);
+  for (const name of DECOY_ONE) installDecoy(name, 1, true);
   for (const name of [
     "blockAdBlock",
     "fuckAdBlock",
@@ -324,7 +364,9 @@
   try {
     const adsbygoogleStub = {
       loaded: true,
+      loadedIns: true,
       requestNonPersonalizedAds: 0,
+      enable_page_level_ads: true,
       push: function push() {
         return 1;
       },
@@ -446,7 +488,7 @@
   // Fake ad/detector scripts answer 200 with an empty body. Real ad hosts stay
   // blocked by the network rules.
   const FAKE_SCRIPT_RE =
-    /(adsbygoogle(\.min)?\.js|pagead2\.googlesyndication\.com\/pagead\/js|securepubads\.g\.doubleclick\.net\/tag\/js\/gpt|googletagservices\.com\/tag\/js\/gpt(\.js)?|googletagmanager\.com\/(gtm|gtag\/js|gtag\/destination)|googletag(\.min)?\.js|blockadblock|fuckadblock|block-?ad-?block|fuck-?ad-?block|adblock-?detector|anti-?ad-?block(?:er|js)?|detect-?ad-?block|adblock-?detect|ad-?block-?detect|adblock(?:er)?-?(?:detect|detection|notice)\.js|(?:^|\/)(?:ads?|advert(?:isement)?|adsbygoogle|ads-loader|ad-loader|ads-test|ad-test|detect-adblock|adblock-detect|adblockdetect|anti-adblock|antiadblock|blockadblock|fuckadblock)\.js(?:\?|$))/i;
+    /(adsbygoogle(\.min)?\.js|pagead2\.googlesyndication\.com\/pagead\/js|pagead2\.googlesyndication\.com\/pagead\/show_ads|securepubads\.g\.doubleclick\.net\/tag\/js\/gpt|googletagservices\.com\/tag\/js\/gpt(\.js)?|googletagmanager\.com\/(gtm|gtag\/js|gtag\/destination)|googletag(\.min)?\.js|blockadblock|fuckadblock|block-?ad-?block|fuck-?ad-?block|adblock-?detector|adblocker-?detector|anti-?ad-?block(?:er|js)?|detect-?ad-?block|adblock-?detect|ad-?block-?detect|adblock(?:er)?-?(?:detect|detection|notice|check)\.js|(?:^|\/)(?:ads?|advert(?:isement)?|adsbygoogle|ads-loader|ad-loader|ads-test|ad-test|ad-bait|ad-bait-test|bait-ad|detect-adblock|adblock-detect|adblockdetect|anti-adblock|antiadblock|blockadblock|fuckadblock|adblock-detector|adblock-check)(?:\.min)?\.js(?:\?|$))/i;
 
   function isFakeScriptUrl(url) {
     return FAKE_SCRIPT_RE.test(String(url || ""));
@@ -1119,7 +1161,7 @@
     let removed = 0;
     try {
       const candidates = document.querySelectorAll('div,section,aside,span');
-      const limit = Math.min(candidates.length, 1500);
+      const limit = Math.min(candidates.length, 1200);
       for (let index = 0; index < limit && removed < 6; index += 1) {
         const element = candidates[index];
         if (!element || !element.isConnected) continue;
@@ -1238,15 +1280,21 @@
   // Generic overlay scan: walls often use random class names, so a fixed or
   // high-z overlay whose text asks to disable the ad blocker is removed even
   // when its id/class carries no known anti-adblock keyword.
+  let lastGenericScanAt = 0;
+
   function scanGenericWalls() {
     if (!state.bypassEnabled || !state.removeModals) return;
+    if (document.visibilityState === "hidden") return;
+    const now = Date.now();
+    if (now - lastGenericScanAt < 1200) return;
+    lastGenericScanAt = now;
     let candidates;
     try {
       candidates = document.querySelectorAll("div,section,aside,article");
     } catch (_error) {
       return;
     }
-    const limit = Math.min(candidates.length, 600);
+    const limit = Math.min(candidates.length, 450);
     let removed = 0;
     for (let index = 0; index < limit && removed < 2; index += 1) {
       const element = candidates[index];
@@ -1375,6 +1423,7 @@
     if (observer || !isObservedRootReady()) return;
     const target = document.documentElement || document;
     observer = new MutationObserver((mutations) => {
+      if (document.visibilityState === "hidden") return;
       const wallsActive = state.bypassEnabled && state.removeModals;
       const adsActive = adObserverActive();
       if (!wallsActive && !adsActive) return;
@@ -1441,6 +1490,7 @@
   function scheduleFullScan(delay) {
     const timer = native.setTimeout(() => {
       fullScanTimers.delete(timer);
+      if (document.visibilityState === "hidden") return;
       if (state.bypassEnabled && state.removeModals) {
         scanRoot(document.documentElement);
         scanGenericWalls();
@@ -1474,12 +1524,51 @@
   window.addEventListener("load", () => {
     if (state.bypassEnabled && state.removeModals) scheduleFullScan(350);
   });
+  // Stop all DOM work in background tabs: no observers, no timers, no battery
+  // drain. Work resumes the moment the page is visible again.
+  function pauseObserver() {
+    if (observer) {
+      try { observer.disconnect(); } catch (_error) {}
+      observer = null;
+    }
+    if (flushTimer) { native.clearTimeout(flushTimer); flushTimer = null; }
+    if (adFlushTimer) { native.clearTimeout(adFlushTimer); adFlushTimer = null; }
+    pendingRoots = new Set();
+    pendingAdRoots = new Set();
+  }
+
+  window.addEventListener("pagehide", pauseObserver);
   window.addEventListener("pageshow", () => {
-    if (state.bypassEnabled && state.removeModals) scheduleFullScan(400);
+    if (state.bypassEnabled && state.removeModals) {
+      startObserver();
+      scheduleFullScan(400);
+    }
   });
   document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "visible" && state.bypassEnabled && state.removeModals) scheduleFullScan(300);
+    if (document.visibilityState === "hidden") {
+      // Flush pending counters before going to sleep, then pause.
+      flushTelemetrySoon();
+      pauseObserver();
+      return;
+    }
+    if (state.bypassEnabled) {
+      startObserver();
+      if (state.removeModals) scheduleFullScan(300);
+      if (adObserverActive()) {
+        pendingAdRoots.add(document.documentElement || document);
+        scheduleAdFlush(40);
+      }
+    }
   });
+
+  // Push a tiny beacon when the tab is hidden so counters are not lost.
+  function flushTelemetrySoon() {
+    try {
+      window.postMessage({ source: MAIN_SOURCE, type: "flush" }, "*");
+    } catch (_error) {
+      // Non-fatal.
+    }
+  }
 
   // Start as early as possible so parser-inserted walls are seen immediately.
   if (document.documentElement) startObserver();
