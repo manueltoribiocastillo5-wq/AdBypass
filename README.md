@@ -34,26 +34,39 @@ MuroCero es una app **completamente gratis** para Safari en iPhone, iPad y Mac q
 ## 📸 Interfaz
 
 ```text
-┌────────────────────────────────────────────────────────┐
-│  🛡️ MuroCero v2.0.5          [⚙️ Ajustes]  [✨ Plus]   │
-│                                                        │
-│                  (  🛡️ PROTEGIDO  )                    │
-│              Safari activo · DNS AdGuard               │
-│                                                        │
-│  ┌──────────────┐ ┌──────────────┐ ┌──────────────┐    │
-│  │   General    │ │  Privacidad  │ │   Social     │    │
-│  ├──────────────┤ ├──────────────┤ ├──────────────┤    │
-│  │    Otros     │ │  Seguridad   │ │ Personaliz.  │    │
-│  └──────────────┘ └──────────────┘ └──────────────┘    │
-│                                                        │
-│  [ 🌐 DNS de AdGuard ]        [ 📖 Tutorial guiado ]   │
-│  [ ⬇️ Descargar DNS ]        [ 🔄 Reiniciar filtros ] │
-└────────────────────────────────────────────────────────┘
+┌──────────────────────────────────────────────────────────┐
+│  🛡️ MuroCero v2.0.5                  [⚙️ Ajustes]  [✨ Plus] │
+│                                                          │
+│  ┌────────────────────────────┐ ┌──────────────────────┐ │
+│  │  [Escudo] [Velocidad] [Ojo]│ │  🌐 DNS de AdGuard   │ │
+│  │         ( ⏻  )             │ │  ⬇️ Descargar DNS    │ │
+│  │      PROTEGIDO             │ │  🔄 Reiniciar filtros│ │
+│  │  Safari: activo · DNS: …   │ │                      │ │
+│  │  [Activo] [DNS] [Tutorial] │ │                      │ │
+│  └────────────────────────────┘ └──────────────────────┘ │
+│                                                          │
+│  ┌ Estadísticas en directo  ● EN VIVO ────── [Gratis ▸] ┐ │
+│  │ Anuncios │ Rastreadores │ Molestias │ Maliciosos │ Muros│ │
+│  └───────────────────────────────────────────────────────┘ │
+│  Categorías de bloqueo                        [Reiniciar] │
+│  [General] [Otros] [Personalizado] [Privacidad] [Social]  │
+│  [Seguridad]                                              │
+└──────────────────────────────────────────────────────────┘
 ```
 
-| Inicio (móvil) | DNS de AdGuard | Ajustes |
+En iOS la pantalla es una columna compacta. En macOS el panel se abre en dos columnas (hero a la izquierda, DNS y accesos rápidos a la derecha).
+
+| Elegir idioma | Elegir dispositivo | Inicio (iOS) |
 | :---: | :---: | :---: |
-| ![Inicio móvil](docs/shots/16-mobile-home.png) | ![Tutorial](docs/shots/17-mobile-tutorial-1.png) | ![Ajustes móvil](docs/shots/20-mobile-settings.png) |
+| ![Elegir idioma](docs/shots/onboarding-language.png) | ![Elegir dispositivo](docs/shots/onboarding-platform.png) | ![Inicio iOS](docs/shots/home-ios.png) |
+
+| Inicio (macOS) | DNS de AdGuard | Tutorial |
+| :---: | :---: | :---: |
+| ![Inicio macOS](docs/shots/home-macos.png) | ![DNS de AdGuard](docs/shots/dns-adguard.png) | ![Tutorial](docs/shots/tutorial.png) |
+
+| Ajustes | Plus |
+| :---: | :---: |
+| ![Ajustes](docs/shots/settings.png) | ![Plus](docs/shots/plus.png) |
 
 ---
 
@@ -61,8 +74,8 @@ MuroCero es una app **completamente gratis** para Safari en iPhone, iPad y Mac q
 
 ### 1. Descargar MuroCero v2.0.5
 
-- **iPhone / iPad (iOS)**: [`MuroCero-2.0.5-ios.ipa`](https://github.com/manueltoribiocastillo5-wq/AdBypass/releases/download/v2.0.5/MuroCero-2.0.5-ios.ipa) (~3.4 MB)
-- **Mac (Apple silicon e Intel)**: [`MuroCero-2.0.5-macos.dmg`](https://github.com/manueltoribiocastillo5-wq/AdBypass/releases/download/v2.0.5/MuroCero-2.0.5-macos.dmg) (~4.8 MB)
+- **iPhone / iPad (iOS)**: [`MuroCero-2.0.5-ios.ipa`](https://github.com/manueltoribiocastillo5-wq/AdBypass/releases/download/v2.0.5/MuroCero-2.0.5-ios.ipa) (~3.2 MB)
+- **Mac (Apple silicon e Intel)**: [`MuroCero-2.0.5-macos.dmg`](https://github.com/manueltoribiocastillo5-wq/AdBypass/releases/download/v2.0.5/MuroCero-2.0.5-macos.dmg) (~3.9 MB)
 - **Perfil DNS de AdGuard**: [`MuroCero-2.0.5-dns.mobileconfig`](https://github.com/manueltoribiocastillo5-wq/AdBypass/releases/download/v2.0.5/MuroCero-2.0.5-dns.mobileconfig) (también se genera dentro de la app)
 
 ### 2. Activar las extensiones en Safari
